@@ -1356,7 +1356,7 @@ window.activeSection = activeSection;
 
             const override = manualOverrides[key] || manualOverrides[profile.key];
             const defaultName = isZh ? `分群 ${ordinal + 1}` : `Cluster ${ordinal + 1}`;
-            const displayName = (override && override.name) ? override.name : defaultName;
+            const displayName = (override && override.name && override.name !== 'All Respondents' && override.name !== '全體受訪者') ? override.name : defaultName;
             const clusterDesc = isZh 
                 ? `${profile.label} (n=${profile.count}) — 點擊以修改客群描述`
                 : `${profile.label} (n=${profile.count}) - Type To Change Persona Description`;
@@ -6358,6 +6358,13 @@ window.activeSection = activeSection;
             if (!clientHTML) clientHTML = `<div style="font-size:var(--fs-caption); color:var(--text-muted); text-align:center; padding-top:10px;">${isZh ? '無資料' : 'No Data'}</div>`;
             
             
+            let sampleSizeLabel = t('sampleSize', { n: total.toLocaleString() });
+            if (parsedData && parsedData.length > total) {
+                const totalAll = parsedData.length.toLocaleString();
+                const pctAll = Math.round((total / parsedData.length) * 100);
+                sampleSizeLabel += isZh ? `（全體 ${totalAll} 筆之 ${pctAll}%）` : ` (${pctAll}% of ${totalAll} total)`;
+            }
+
             const headerHTML = `
                 <div onclick="toggleDemographicsCollapse()" style="display:flex; justify-content:space-between; align-items:center; cursor:pointer; user-select:none; gap:12px;">
                     <h3 style="margin:0; font-size:var(--fs-body); font-weight:600; color:var(--text-primary); display:flex; align-items:center; gap:6px;">
@@ -6365,7 +6372,7 @@ window.activeSection = activeSection;
                         ${t('demographicProfile')}
                     </h3>
                     <div style="display:flex; align-items:center; gap:10px; flex-shrink:0;">
-                        <span style="font-size:var(--fs-caption); color:var(--text-muted);">${t('sampleSize', {n: total})}</span>
+                        <span style="font-size:var(--fs-caption); color:var(--text-muted);">${sampleSizeLabel}</span>
                         <span class="demographics-toggle-icon" id="demographics-toggle-icon" style="font-size:var(--fs-caption); font-weight:600; color:var(--colour-${activePersona}, var(--accent-yellow, #e5a93c)); padding:3px 10px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); border-radius:6px; transition:all 0.2s; white-space:nowrap; cursor:pointer;">${demographicsCollapsed ? t('expand') : t('collapse')}</span>
                     </div>
                 </div>
@@ -8136,7 +8143,13 @@ window.activeSection = activeSection;
                 
                 // Read from manualOverrides if the user renamed the cluster
                 const override = manualOverrides[p.key];
-                const displayName = (override && override.name) ? override.name : (p.key === 'c0' ? (typeof currentLang !== 'undefined' && currentLang === 'zh' ? '全體受訪者' : 'All Respondents') : `${t('cluster')} ${idx + 1}`);
+                const isSingleCohort = (profiles.length === 1 || window.__evidenceBasedBlocked);
+                let displayName = `${t('cluster')} ${idx + 1}`;
+                if (isSingleCohort) {
+                    displayName = (typeof currentLang !== 'undefined' && currentLang === 'zh') ? '全體受訪者' : 'All Respondents';
+                } else if (override && override.name && override.name !== 'All Respondents' && override.name !== '全體受訪者') {
+                    displayName = override.name;
+                }
                 const displayDesc = `${p.label} (n=${p.count})`;
                 
                 const borderStyle = isActive ? `border-color: ${p.color};` : 'border-color: rgba(255,255,255,0.08);';

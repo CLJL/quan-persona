@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>quan-persona | Behavioural Segmentation & Persona Analytics</title>
     <meta name="description" content="Turn survey data into behavioural segments, personas and customer journey maps for UX research, service design and CX. Runs in your browser.">
     <link rel="canonical" href="https://quan-persona.netlify.app/">
@@ -74,7 +74,7 @@
     <meta name="theme-color" content="#0E1016">
     <link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
     <!-- Externalised Stylesheet -->
-    <link rel="stylesheet" href="portal.css?v=20261113d">
+    <link rel="stylesheet" href="portal.css?v=20261123a">
 
     <!-- Early language pre-activation to prevent FOUC / flash of English -->
     <script>
@@ -120,7 +120,7 @@
     <script src="journey_schemas_modular.js?v=20261105i" defer></script>
     <script src="portal-clustering.js?v=20261113h" defer></script>
     <script src="portal-csv.js?v=20261113e" defer></script>
-    <script src="portal-app.js?v=20261113f" defer></script>
+    <script src="portal-app.js?v=20261123a" defer></script>
     <script src="portal-start.js?v=20261113a" defer></script>
 </head>
 <body>
@@ -473,12 +473,12 @@
 
 
     <!-- JOURNEY & QUESTIONNAIRE SCHEMA BUILDER MODAL WINDOW -->
-    <div class="modal-overlay" id="schema-builder-modal" onclick="closeSchemaBuilderModal()" style="z-index: 9999; padding: 0; display: none;">
-        <div class="modal-content" onclick="event.stopPropagation()" style="width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; padding: 0; border: none; border-radius: 0; background: #0b1120; box-shadow: none; display: flex; flex-direction: column; overflow: hidden; position: relative;">
+    <div class="modal-overlay" id="schema-builder-modal" onclick="closeSchemaBuilderModal()" style="z-index: 10005; padding: 0; display: none;">
+        <div class="modal-content" onclick="event.stopPropagation()" style="width: 100vw; max-width: 100vw; height: 100%; height: 100dvh; max-height: 100dvh; padding: 0; border: none; border-radius: 0; background: #0b1120; box-shadow: none; display: flex; flex-direction: column; overflow: hidden; position: absolute; inset: 0; top: 0; left: 0;">
             
             <!-- Embedded Modular Questionnaire Frame -->
-            <div style="flex: 1; width: 100%; height: 100%; position: relative; background: #0b1120;">
-                <iframe id="modular-questionnaire-iframe" src="about:blank" style="width: 100%; height: 100%; border: none; display: block;" title="Modular Questionnaire Designer"></iframe>
+            <div style="flex: 1 1 100%; width: 100%; height: 100%; position: absolute; inset: 0; background: #0b1120; overflow: hidden;">
+                <iframe id="modular-questionnaire-iframe" src="about:blank" style="width: 100%; height: 100%; border: none; display: block; position: absolute; top: 0; left: 0;" title="Modular Questionnaire Designer"></iframe>
             </div>
 
             <!-- Legacy fallback inputs kept hidden for backwards-compatibility -->
