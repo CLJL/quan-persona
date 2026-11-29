@@ -1021,7 +1021,154 @@ const JOURNEY_SCHEMAS = {
             }
         ],
         templateFileEn: 'Modular_Questionnaire_Template.pdf',
-        templateFileZh: '保險業務員數位工作風格與人物誌問卷.pdf'
+        templateFileZh: '保險業務員數位工作風格與人物誌問卷.pdf',
+        capabilityPillars: {
+            sales: {
+                labelEn: "Sales Pitch Communication",
+                labelZh: "話術銷售溝通",
+                keywords: ['pitch', 'sales', 'communication', 'rejection', 'objection', 'negotiation', 'persuasion', 'guidance', 'approach', 'interaction', 'prospecting', 'visiting', 'interview', 'performance', 'salespitch', 'marketing', '話術', '行銷', '銷售', '拜訪', '業績', '溝通', '開發', '拒絕'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Marketing Script Digitization</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Build a built-in 'pitch and marketing asset library' in the AP system, supporting one-click copying to social media like LINE and WeChat. This helps agents instantly share compliant, engaging marketing content during prospecting and outreach.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Scenario-based Interactive Training</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Design modular scenario-based visit simulations tailored for rookies and agents of different tenures to address common objections (e.g., high premiums, doubts about digital tools), reducing reliance on senior verbal guidance.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 行銷話術數位化資料庫</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">在 AP 系統內建「話術與行銷素材庫」，支援一鍵複製轉發至 LINE 等通訊軟體，協助業務員在拜訪或陌生開發時能即時傳送符合法遵且具吸引力的行銷內容。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 情境式互動演練工具</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">針對不同年資與新進業務員，設計模組化的拜訪情境模擬演練，協助快速掌握關鍵提問技巧與異議處理話術，提升實體外訪時的客戶信賴感。</p>
+                        </div>
+                    </div>
+                `
+            },
+            relations: {
+                labelEn: "Customer Relationship Management",
+                labelZh: "客戶關係經營",
+                keywords: ['client', 'relationship', 'cultivation', 'service', 'trust', 'care', 'loyalty', 'maintenance', 'gifting', 'satisfaction', 'referral', 'emotion', '客戶', '關係', '經營', '服務', '信任', '關懷', '售後', '情感', '溫度'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Automated Anniversary & Care Notifications</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">The system automatically pushes personalised greeting cards and curated care messages to agents before policy anniversaries, birthdays, and major holidays. It includes batch sending features to lower the time cost of manually managing existing client relationships.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Referral & Generation Transfer Toolkit</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Provide senior agents (e.g., 30+ years tenure) with an intuitive family relationship network graph, assisting them in wealth succession and referrals with fewer operational steps to create and track new prospect profiles.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 週年與節慶關懷通知自動化</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">整合自動化提醒引擎，於保單週年、客戶生日與重大節慶自動提示並提供批次發送功能，大幅降低手動經營既有客戶關係的時間成本。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 轉介與世代傳承工具包</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">為高年資業務員提供視覺化家庭關係網絡圖，協助進行家族資產傳承規劃與轉介拓展，減少重複建檔並自動連帶關係人資訊。</p>
+                        </div>
+                    </div>
+                `
+            },
+            tools: {
+                labelEn: "Digital Tool Familiarity",
+                labelZh: "數位工具熟悉度",
+                keywords: ['digital', 'tool', 'system', 'app', 'operation', 'feature', 'tablet', 'online', 'login', 'password', 'network', 'interface', 'lagging', 'api', 'calendar', 'ipad', '數位', '工具', '系統', '程式', '功能', '平板', '線上', '登入', '密碼', '網路', '卡頓', '慢', '速度'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Single Sign-On & Mobile App Optimisation</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Optimise the login flow for mobile devices (e.g., FaceID/fingerprint), extend idle session timeouts, and reduce interruptions caused by frequent password inputs or 2FA, improving the mobile field operations experience.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Low-friction Lead Entry & Calendar Sync</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Support quick lead entry on mobile, simplify tedious required fields, and establish two-way synchronisation between the official system calendar and personal Google Calendars to eliminate inefficient manual copying.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 單一登入與行動 App 優化</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">優化行動裝置登入體驗（支援 FaceID／指紋辨識快速登入），延長閒置逾時時限，減少因頻繁重複輸入密碼或雙重驗證中斷外訪作業。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 低阻力的名單輸入與行事曆同步</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">支援行動端快速新增客戶名單，簡化繁瑣的必填欄位，並建立官方系統行程與個人 Google 日曆雙向同步，終結手動重複謄寫的無效工時。</p>
+                        </div>
+                    </div>
+                `
+            },
+            knowledge: {
+                labelEn: "Insurance Knowledge",
+                labelZh: "專業保險知識",
+                keywords: ['knowledge', 'product', 'clause', 'regulation', 'underwriting', 'claims', 'policy', 'tax', 'legal', 'professional', 'learning', 'declared', 'interest', '知識', '產品', '條款', '規則', '核保', '理賠', '保單', '專業', '學習', '法規'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Fuzzy-Search Product Clause Database</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Reconstruct the complex and hard-to-navigate product clause database into a fuzzy-search keyword engine. This allows agents to quickly find answers on-site when asked about specific policy details.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Instant Visual Policy Audit Report</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Optimise the policy audit report format, using charts instead of dense tables, and simplify the premium calculator so agents can estimate premiums within a minute, significantly increasing sales persuasiveness on-site.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 模糊搜尋商品條款資料庫</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">將架構繁複且難以檢索的商品條款庫改建為支援自然語言與模糊關鍵字的智慧搜尋引擎，讓業務員外訪時能秒查條款與理賠規定。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 即時視覺化保單檢視報告</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">優化保單健檢報告格式，以圖表取代密集表格，並簡化試算流程，讓業務員一分鐘內產出直觀報表，顯著提升現場說服力。</p>
+                        </div>
+                    </div>
+                `
+            },
+            other: {
+                labelEn: "Device/System Familiarity",
+                labelZh: "裝置系統熟稔度",
+                keywords: ['device', 'system', 'familiarity', 'portal', 'computer', '裝置', '系統', '熟稔', '熟悉', '介面', '操作', '入口', '電腦'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Progress Transparency & Stable Electronic Signing</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Improve progress tracking transparency so clients can see real-time updates on their applications. Optimise remote signature link expiration times to reduce signing failures and late underwriting queries.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Real-Time Team Performance Dashboard</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Automatically aggregate lead and activity reports for office managers and supervisors, replacing heavy paper-based logging and assisting in recruiting and team coaching decisions with real-time data.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 進度透明與穩定的電子簽署</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">提高核保進度透明度，讓客戶與業務員可即時追蹤進度；優化遠距簽署連結時效，避免因連結過期導致簽署失敗或補件重工。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 即時團隊績效儀表板</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">為通訊處主管與業務經理自動彙總名單與外訪活動報表，取代繁重的紙本填報，並以即時數據輔助增員與團隊輔導決策。</p>
+                        </div>
+                    </div>
+                `
+            }
+        }
     },
     policyholder: {
         id: 'policyholder',
@@ -1704,6 +1851,153 @@ const JOURNEY_SCHEMAS = {
             ph_skeptic: { name: 'Analytical Value Maximiser (David Lin)', nameZh: '精明條款分析者 (林志豪)' },
             ph_passive: { name: 'Passive Policyholder (Grace Chang)', nameZh: '佛系安定型保戶 (張家瑜)' },
             ph_frustrated: { name: 'Friction-Stalled Policyholder (Kevin Huang)', nameZh: '體驗受阻型保戶 (黃柏翰)' }
+        },
+        capabilityPillars: {
+            sales: {
+                labelEn: "Coverage Inquiry & Consultation",
+                labelZh: "保障諮詢與投保引導",
+                keywords: ['coverage', 'inquiry', 'consultation', 'recommendation', 'premium', 'quote', 'advisor', 'compare', 'plan', '保障', '諮詢', '保費', '試算', '推薦', '方案', '比較', '規劃', '投保'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Interactive Coverage Visualiser & Gap Calculator</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Provide self-service life-stage coverage gap calculators on the portal, letting policyholders visualise potential medical or protection shortfalls and model coverage before speaking with an adviser.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Transparent Plan Comparison Wizard</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Offer side-by-side policy comparisons highlighting coverage differences, deductible tiers, and waiting periods in plain, intuitive language to remove purchase friction.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 互動式保障缺口視覺化試算器</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">在保戶線上平台建置互動式人生階段缺口試算器，讓保戶在諮詢前即可直觀掌握醫療與壽險保障缺口，自主模擬升級方案。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 透明化商品方案對比精靈</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">提供並列式保單比較工具，以白話解析給付項目差異、自負額級距與等待期，降低消費者在方案選擇上的理解門檻。</p>
+                        </div>
+                    </div>
+                `
+            },
+            relations: {
+                labelEn: "Dedicated Agent & Service Interaction",
+                labelZh: "專人服務與互動體驗",
+                keywords: ['agent', 'service', 'advisor', 'contact', 'response', 'human', 'call', 'consultant', '業務員', '服務人員', '專人', '顧問', '聯絡', '回覆', '電話', '態度', '專屬'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 In-App Dedicated Agent Messaging Channel</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Establish a secure, authenticated direct chat channel with assigned advisers within the customer app, with automatic backup routing to customer care when the adviser is unavailable.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Proactive Policy Review & Milestone Alerts</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Push contextual life-event reminders (marriage, newborn, policy maturation) offering one-click appointment scheduling for annual policy check-ups.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 App 內建專屬業務員即時聯繫管道</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">於客戶 App 建立專屬業務員認證對談通道，當業務員休假或離職時自動無縫轉接至備援客服，避免保戶成為孤兒保單。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 主動式保單健檢與人生里程碑提醒</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">依據結婚、新生兒、保單滿期等人生事件，主動推播關懷提醒並提供一鍵預約年度保單健檢服務。</p>
+                        </div>
+                    </div>
+                `
+            },
+            tools: {
+                labelEn: "Self-Service App & Portal Usability",
+                labelZh: "行動 App 與線上自助操作",
+                keywords: ['app', 'portal', 'website', 'login', 'navigation', 'interface', 'download', 'ui', 'mobile', '平台', '介面', '操作', '登入', '下載', '手機', '按鈕', '功能', '網站'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Biometric Fast-Login & 1-Click e-Policy Access</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Enable FaceID/fingerprint authentication and unified electronic policy wallet, allowing policyholders to access and share digital policy documents in under 10 seconds.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Streamlined Address & Beneficiary Updates</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Simplify routine self-service policy changes (contact info, billing details, beneficiary updates) with OTP mobile signing to eliminate paper form mailing.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 生物辨識快速登入與電子保單存摺</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">支援 FaceID／指紋秒級驗證與數位保單存摺，保戶 10 秒內即可調閱、下載或出示有效電子保單證明。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 免臨櫃線上資料變更與簡訊簽署</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">簡化基本資料（地址、扣款帳戶、受益人）線上變更流程，搭配行動 OTP 簽署，終結紙本填單郵寄的繁瑣手續。</p>
+                        </div>
+                    </div>
+                `
+            },
+            knowledge: {
+                labelEn: "Policy Clauses & Transparency",
+                labelZh: "保單條款與權益透明度",
+                keywords: ['clause', 'terms', 'exclusion', 'deductible', 'waiting period', 'transparent', 'fine print', '條款', '除外', '責任', '自負額', '等待期', '細則', '看不懂', '保障範圍', '權益'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Plain-Language Clause Assistant & AI FAQ Search</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Deploy natural language question-answering for policy terms, explaining coverage conditions, claim prerequisites, and exclusions without legal jargon.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Dynamic Premium & Value Projection Tracker</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Visual charts tracking accumulated cash surrender value, projected savings dividends, and payment schedules with clear inflation and rate assumptions.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 白話條款小助手與自然語言問答</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">導入自然語言查詢引擎，以通俗易懂的語句解析保障範圍、除外責任與給付條件，消除繁複法律字眼的認知障礙。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 動態保單價值與紅利走勢圖表</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">提供清晰的保單解約金價值、分紅累積與繳費時程視覺化走勢圖，讓長期儲蓄與保障進度一目了然。</p>
+                        </div>
+                    </div>
+                `
+            },
+            other: {
+                labelEn: "Claims & Payment Operations",
+                labelZh: "線上理賠與繳費作業",
+                keywords: ['claim', 'payment', 'receipt', 'doctor certificate', 'reimbursement', 'credit card', 'transfer', '理賠', '繳費', '收據', '診斷書', '給付', '扣款', '進度', '信用卡', '轉帳'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Fast-Track Paperless Claims & Real-Time Tracking</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Camera capture for medical receipts and doctor certificates with intelligent OCR, coupled with an Amazon-style live progress tracker from filing to disbursement.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Consolidated Multi-Policy Family Billing</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Consolidate multi-policy premium reminders into a single monthly statement with Apple Pay / credit card autopay and clear payment failure recovery alerts.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 行動理賠拍照上傳與全程進度追蹤</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">手機拍照收據與診斷書自動 OCR 辨識，並提供即時進度條（受理 $\rightarrow$ 審核 $\rightarrow$ 撥款），結合簡訊推播大幅緩解等待焦慮。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 家庭保單整合扣款與自動化扣繳提醒</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">整合全家人多張保單的繳費期程與單一帳單，支援多元行動支付與即時扣款失敗補繳通道，預防保單停效風險。</p>
+                        </div>
+                    </div>
+                `
+            }
         }
     },
     patient: {
@@ -1890,6 +2184,153 @@ const JOURNEY_SCHEMAS = {
             c2: { name: 'Digital Hospital Native', nameZh: '數位自助先鋒' },
             c3: { name: 'Caregiver Reliant', nameZh: '家屬依賴型長者' },
             c4: { name: 'Frustrated Waiter', nameZh: '流程受阻型病患' }
+        },
+        capabilityPillars: {
+            sales: {
+                labelEn: "Doctor-Patient Communication",
+                labelZh: "醫病溝通與衛教說明",
+                keywords: ['doctor', 'nurse', 'communication', 'explain', 'understand', 'attitude', 'question', 'consultation', '醫生', '醫師', '護理師', '溝通', '解釋', '說明', '態度', '衛教', '問診', '聽不懂'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Pre-Visit Symptom & Question Preparation Checklist</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Allow patients to complete a guided pre-visit symptom checklist on their mobile phone, highlighting top concerns and questions for the physician to maximise consultation efficiency.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Multilingual Digital Discharge & Care Plan Summary</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Provide patients and caregivers with an easily understandable digital summary of doctor recommendations, dietary restrictions, and follow-up precautions in large, high-contrast text.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 門診前症狀清單與重點提問小幫手</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">就診前引導病患於手機勾選主要不適症狀與想諮詢的問題，醫師一開診即可精準掌握主訴，顯著提升寶貴問診時間之效率。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 數位化衛教摘要與出院醫囑大字版</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">門診結束後自動傳送清楚好懂的數位照護摘要、飲食衛教與術後注意事項，提供高對比大字模式方便長者與家屬查閱。</p>
+                        </div>
+                    </div>
+                `
+            },
+            relations: {
+                labelEn: "Care Coordination & Follow-Up",
+                labelZh: "照護關懷與返診追蹤",
+                keywords: ['follow-up', 'care', 'rehab', 'appointment', 'caregiver', 'family', 'chronic', 'tracking', '返診', '回診', '追蹤', '關懷', '家屬', '慢性病', '復健', '居家照護'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Automated Medication & Rehabilitation Reminder Pushes</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Smart push notifications for chronic medication schedules, prescription refill deadlines, and home rehabilitation milestones to prevent missed doses and treatment drop-off.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Caregiver Collaboration & Shared Health Dashboard</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Authorize family caregivers to receive notifications, track upcoming clinic appointments, and coordinate patient transport through a shared care dashboard.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 慢性病服藥提醒與復健排程推播</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">智慧提醒慢性病患準時服藥、慢箋領藥期程與居家復健目標，減少因漏藥或延宕回診導致病情反覆。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 家屬協同照護平台與行程共享</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">授權長者家屬共同檢視門診時程、檢查排程與用藥紀錄，方便分工接送與陪伴就醫，強化家庭照護網絡。</p>
+                        </div>
+                    </div>
+                `
+            },
+            tools: {
+                labelEn: "Patient Portal & Mobile Booking",
+                labelZh: "門診掛號與行動就醫 App",
+                keywords: ['booking', 'registration', 'app', 'portal', 'calendar', 'reschedule', 'mobile', '掛號', '預約', 'app', '系統', '改期', '名額', '搶號', '線上掛號', '介面'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 1-Click Mobile Booking & Calendar Integration</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Streamline doctor selection and mobile registration with 2-way Google/Apple Calendar synchronisation and automated waiting list notifications when slots open up.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Live Outpatient Queue Monitor & Distance-Based Paging</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Real-time live queue progression tracking in the app, alerting patients when they are 3 numbers away so they don't have to wait in crowded clinic waiting rooms.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 一鍵行動掛號與行事曆自動同步</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">簡化科別與醫師查找流程，掛號成功自動同步至個人行事曆，並提供即時候補釋出通知。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 即時看診燈號推播與防群聚叫號提醒</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">App 內建門診即時進度燈號，前 3 號自動推播提醒抵達診間，病患無需在走廊久候，降低院內交叉感染風險。</p>
+                        </div>
+                    </div>
+                `
+            },
+            knowledge: {
+                labelEn: "Diagnosis & Treatment Literacy",
+                labelZh: "病情說明與用藥指導",
+                keywords: ['diagnosis', 'medicine', 'drug', 'prescription', 'side effect', 'report', 'lab', 'test', '藥品', '藥效', '副作用', '檢驗', '報告', '診斷', '用藥', '衛教單', '檢查'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Visual Lab Report Tracker with Normal-Range Guidance</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Transform complex blood and pathology laboratory numbers into visual trend charts with color-coded normal reference ranges and layman explanations.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Photo Drug Identification & Side-Effect Guide</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Digital medicine bag with color pill photos, dosing instructions, food interaction warnings, and immediate guidance on managing common side effects.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 視覺化檢驗報告趨勢與白話數值說明</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">將抽血與各項檢驗數據轉化為色彩分明的歷史趨勢圖，標明正常參考值區間，免去病患四處上網搜尋數字的焦慮。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 藥品彩圖履歷與用藥交互作用指引</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">數位藥袋提供藥丸實體彩色圖鑑、服用方式與飲食禁忌提示，協助長者輕鬆辨識各科藥品，防止重複或錯誤服藥。</p>
+                        </div>
+                    </div>
+                `
+            },
+            other: {
+                labelEn: "Waiting Time & Check-in Efficiency",
+                labelZh: "候診流程與檢驗批價效率",
+                keywords: ['wait', 'queue', 'payment', 'cashier', 'pharmacy', 'delay', 'checkout', 'billing', '排隊', '等待', '批價', '繳費', '慢', '卡住', '領藥', '櫃檯', '等很久'],
+                opportunitiesEn: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Mobile Self-Checkout & Digital Pharmacy Fast-Pass</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Enable direct in-app medical payment via Apple Pay/credit card immediately after consultation, sending electronic prescription QR code straight to the pharmacy fast-lane.</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Integrated Multidisciplinary Exam Route Optimization</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Dynamic routing algorithm for multi-test visits (X-ray, blood draw, ultrasound), directing patients to the queue with the shortest wait time first.</p>
+                        </div>
+                    </div>
+                `,
+                opportunitiesZh: `
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 行動自助批價繳費與藥局快速通關</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">看診完畢直接於手機以行動支付或信用卡結帳，處方籤自動傳輸至領藥櫃檯，徹底省去批價窗口大排長龍的時間。</p>
+                        </div>
+                        <div>
+                            <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 智慧跨科檢驗檢查排程最佳化路徑</strong>
+                            <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">針對跨項檢查（抽血、X光、超音波）提供動態人流導引，依據現場等候人數建議最佳檢查順序，大幅縮短總體就醫耗時。</p>
+                        </div>
+                    </div>
+                `
+            }
         }
     }
 };
@@ -2038,6 +2479,153 @@ const BLANK_SCHEMA_TEMPLATE = {
         c2: { name: 'Cluster 3', nameZh: '客群畫像 3' },
         c3: { name: 'Cluster 4', nameZh: '客群畫像 4' },
         c4: { name: 'Cluster 5', nameZh: '客群畫像 5' }
+    },
+    capabilityPillars: {
+        sales: {
+            labelEn: "Stakeholder Communication",
+            labelZh: "溝通互動與對接",
+            keywords: ['communication', 'message', 'outreach', 'meeting', 'interaction', 'feedback', '溝通', '互動', '會議', '回饋', '聯繫', '洽談'],
+            opportunitiesEn: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Centralised Communication Hub</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Standardise communication templates and omnichannel response logging to reduce repetitive manual messaging and misalignment.</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Structured Interaction Playbooks</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Provide role-specific guidance and scenario templates to streamline onboarding and maintain service quality consistency.</p>
+                    </div>
+                </div>
+            `,
+            opportunitiesZh: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 集中式溝通互動中心</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">統一溝通範本與多通路互動紀錄，減少重複手動傳遞與資訊落差。</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 結構化情境引導手冊</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">提供角色對應之標準應對指南與情境指引，縮短上手週期並確保服務一致性。</p>
+                    </div>
+                </div>
+            `
+        },
+        relations: {
+            labelEn: "Relationship & Service Care",
+            labelZh: "關係維護與服務流程",
+            keywords: ['relationship', 'service', 'satisfaction', 'care', 'support', 'loyalty', '服務', '關係', '滿意度', '關懷', '支援', '維持'],
+            opportunitiesEn: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Automated Milestone Notifications</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Automate schedule reminders and relationship milestones to proactively support users and reduce churn.</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Multi-Party Account Tracking</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Connect stakeholder relationships and account histories in an intuitive unified workspace view.</p>
+                    </div>
+                </div>
+            `,
+            opportunitiesZh: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 重要里程碑自動化提醒</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">建立時序提醒引擎，主動提示服務期程與重要事件，降低人工跟催負擔。</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 跨利害關係人歷程整合檢視</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">整合歷史服務紀錄與關聯對象脈絡，提供單一整合儀表板輔助決策。</p>
+                    </div>
+                </div>
+            `
+        },
+        tools: {
+            labelEn: "Platform & Digital Tool Usability",
+            labelZh: "數位工具與平台易用性",
+            keywords: ['tool', 'platform', 'app', 'system', 'ui', 'interface', 'usability', 'login', '工具', '平台', '系統', '介面', '操作', '登入', '易用性'],
+            opportunitiesEn: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Single Sign-On & Simplified Authentication</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Implement SSO and session persistence across devices to eliminate repeated authentication barriers.</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Streamlined Input & Responsive Layout</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Eliminate redundant form fields and optimize mobile responsive layouts to reduce task completion time.</p>
+                    </div>
+                </div>
+            `,
+            opportunitiesZh: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 單一登入與身分認證簡化</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">導入跨系統 SSO 與身分延續機制，大幅減少重複輸入帳密的阻礙。</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 簡化表單輸入與響應式排版</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">精簡必填欄位並優化行動端操作體驗，縮短核心作業完成耗時。</p>
+                    </div>
+                </div>
+            `
+        },
+        knowledge: {
+            labelEn: "Domain & Professional Knowledge",
+            labelZh: "專業知識與規則指引",
+            keywords: ['knowledge', 'policy', 'rule', 'guide', 'regulation', 'manual', 'training', '知識', '規則', '手冊', '規範', '指引', '培訓', '查詢'],
+            opportunitiesEn: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Intelligent Fuzzy Knowledge Search</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Replace dense manual PDF documents with a fast natural-language search engine for instant rule retrieval.</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Visual Decision Guidance Reports</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Convert raw tabular guidelines into interactive visual summaries to support clear decision-making.</p>
+                    </div>
+                </div>
+            `,
+            opportunitiesZh: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 智慧模糊知識庫檢索引擎</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">將厚重規章文件轉化為自然語言秒級搜尋引擎，快速定位作業標準與規範。</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 視覺化決策指引報告</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">以圖表替代繁複文字表格，直觀呈現判斷依據與關鍵指引。</p>
+                    </div>
+                </div>
+            `
+        },
+        other: {
+            labelEn: "System Performance & Stability",
+            labelZh: "系統效能與作業穩定度",
+            keywords: ['performance', 'stability', 'speed', 'slow', 'delay', 'offline', 'error', 'bug', '效能', '穩定度', '速度', '卡頓', '錯誤', '離線', '延遲'],
+            opportunitiesEn: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Real-Time Queue & Progress Transparency</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Provide end-to-end status transparency and proactive alerts to keep users informed and reduce follow-up inquiries.</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Local Caching & Offline Synchronization</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Enable local drafting and automatic background data synchronisation to protect against network drops.</p>
+                    </div>
+                </div>
+            `,
+            opportunitiesZh: `
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 即時進度透明化與主動狀態推播</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">建立全流程進度透明通知機制，降低使用者不確定焦慮與重複詢問成本。</p>
+                    </div>
+                    <div>
+                        <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 本地快取與離線資料同步</strong>
+                        <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">導入本機暫存與自動背景同步機制，確保無網路環境下資料不流失。</p>
+                    </div>
+                </div>
+            `
+        }
     }
 };
 

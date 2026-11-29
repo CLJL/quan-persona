@@ -700,6 +700,12 @@ window.activeSection = activeSection;
             renderArchetypeTabs();
             renderSubFilters();
             renderDemographics();
+            if (typeof renderQuoteCategoryTabs === 'function') {
+                renderQuoteCategoryTabs();
+            }
+            if (typeof renderQuoteCategoryTabs === 'function') {
+                renderQuoteCategoryTabs();
+            }
 
             const p1Hint = document.getElementById('part1-subtitle-hint');
             if (p1Hint) p1Hint.textContent = isZh ? '（基本資料題）' : '(demographic questions)';
@@ -826,6 +832,9 @@ window.activeSection = activeSection;
             renderArchetypeTabs();
             renderSubFilters();
             renderDemographics();
+            if (typeof renderQuoteCategoryTabs === 'function') {
+                renderQuoteCategoryTabs();
+            }
 
             const p1Hint = document.getElementById('part1-subtitle-hint');
             if (p1Hint) p1Hint.textContent = isZh ? '（基本資料題）' : '(demographic questions)';
@@ -5754,6 +5763,9 @@ window.activeSection = activeSection;
             renderArchetypeTabs();
             renderSubFilters();
             renderDemographics();
+            if (typeof renderQuoteCategoryTabs === 'function') {
+                renderQuoteCategoryTabs();
+            }
 
             if (activeSection === 'personas') {
                 renderPersonaView();
@@ -8302,136 +8314,208 @@ window.activeSection = activeSection;
             // Render opportunities (Bottom)
             const opportunitiesContainer = document.getElementById('quote-category-opportunities');
             if (opportunitiesContainer) {
-                const opportunitiesMapEn = {
-                    sales: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Marketing Script Digitization</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Build a built-in 'pitch and marketing asset library' in the AP system, supporting one-click copying to social media like LINE and WeChat. This helps agents instantly share compliant, engaging marketing content during prospecting and outreach.</p>
-                            </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Scenario-based Interactive Training</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Design modular scenario-based visit simulations tailored for rookies and agents of different tenures to address common objections (e.g., high premiums, doubts about digital tools), reducing reliance on senior verbal guidance.</p>
-                            </div>
-                        </div>
-                    `,
-                    relations: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Automated Anniversary & Care Notifications</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">The system automatically pushes personalised greeting cards and curated care messages to agents before policy anniversaries, birthdays, and major holidays. It includes batch sending features to lower the time cost of manually managing existing client relationships.</p>
-                            </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Referral & Generation Transfer Toolkit</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Provide senior agents (e.g., 30+ years tenure) with an intuitive family relationship network graph, assisting them in wealth succession and referrals with fewer operational steps to create and track new prospect profiles.</p>
-                            </div>
-                        </div>
-                    `,
-                    tools: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Single Sign-On & Mobile App Optimisation</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Optimise the login flow for mobile devices (e.g., FaceID/fingerprint), extend idle session timeouts, and reduce interruptions caused by frequent password inputs or 2FA, improving the mobile field operations experience.</p>
-                            </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Low-friction Lead Entry & Calendar Sync</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Support quick lead entry on mobile, simplify tedious required fields, and establish two-way synchronisation between the official system calendar and personal Google Calendars to eliminate inefficient manual copying.</p>
-                            </div>
-                        </div>
-                    `,
-                    knowledge: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Fuzzy-Search Product Clause Database</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Reconstruct the complex and hard-to-navigate product clause database into a fuzzy-search keyword engine. This allows agents to quickly find answers on-site when asked about specific policy details.</p>
-                            </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Instant Visual Policy Audit Report</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Optimise the policy audit report format, using charts instead of dense tables, and simplify the premium calculator so agents can estimate premiums within a minute, significantly increasing sales persuasiveness on-site.</p>
-                            </div>
-                        </div>
-                    `,
-                    other: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Progress Transparency & Stable Electronic Signing</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Improve progress tracking transparency so clients can see real-time updates on their applications. Optimise remote signature link expiration times to reduce signing failures and late underwriting queries.</p>
-                            </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Real-Time Team Performance Dashboard</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Automatically aggregate lead and activity reports for office managers and supervisors, replacing heavy paper-based logging and assisting in recruiting and team coaching decisions with real-time data.</p>
-                            </div>
-                        </div>
-                    `
-                };
+                const schema = (typeof getActiveJourneySchema === 'function') ? getActiveJourneySchema() : null;
+                let customOpp = null;
+                if (schema && schema.capabilityPillars && schema.capabilityPillars[cat]) {
+                    const pillar = schema.capabilityPillars[cat];
+                    customOpp = isZh ? (pillar.opportunitiesZh || pillar.opportunitiesEn) : (pillar.opportunitiesEn || pillar.opportunitiesZh);
+                }
 
-                const opportunitiesMapZh = {
-                    sales: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 行銷話術數位化資料庫</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">在 AP 系統內建「話術與行銷素材庫」，支援一鍵複製轉發至 LINE 等通訊軟體，協助業務員在拜訪或陌生開發時能即時傳送符合法遵且具吸引力的行銷內容。</p>
+                if (customOpp) {
+                    opportunitiesContainer.innerHTML = customOpp;
+                } else {
+                    const opportunitiesMapEn = {
+                        sales: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Marketing Script Digitization</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Build a built-in 'pitch and marketing asset library' in the AP system, supporting one-click copying to social media like LINE and WeChat. This helps agents instantly share compliant, engaging marketing content during prospecting and outreach.</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Scenario-based Interactive Training</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Design modular scenario-based visit simulations tailored for rookies and agents of different tenures to address common objections (e.g., high premiums, doubts about digital tools), reducing reliance on senior verbal guidance.</p>
+                                </div>
                             </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 情境式互動演練工具</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">針對不同年資與新進業務員，設計模組化的拜訪情境模擬演練，協助快速掌握關鍵提問技巧與異議處理話術，提升實體外訪時的客戶信賴感。</p>
+                        `,
+                        relations: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Automated Anniversary & Care Notifications</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">The system automatically pushes personalised greeting cards and curated care messages to agents before policy anniversaries, birthdays, and major holidays. It includes batch sending features to lower the time cost of manually managing existing client relationships.</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Referral & Generation Transfer Toolkit</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Provide senior agents (e.g., 30+ years tenure) with an intuitive family relationship network graph, assisting them in wealth succession and referrals with fewer operational steps to create and track new prospect profiles.</p>
+                                </div>
                             </div>
-                        </div>
-                    `,
-                    relations: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 週年與節慶關懷通知自動化</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">整合自動化提醒引擎，於保單週年、客戶生日與重大節慶自動提示並提供批次發送功能，大幅降低手動經營既有客戶關係的時間成本。</p>
+                        `,
+                        tools: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Single Sign-On & Mobile App Optimisation</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Optimise the login flow for mobile devices (e.g., FaceID/fingerprint), extend idle session timeouts, and reduce interruptions caused by frequent password inputs or 2FA, improving the mobile field operations experience.</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Low-friction Lead Entry & Calendar Sync</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Support quick lead entry on mobile, simplify tedious required fields, and establish two-way synchronisation between the official system calendar and personal Google Calendars to eliminate inefficient manual copying.</p>
+                                </div>
                             </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 轉介與世代傳承工具包</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">為高年資業務員提供視覺化家庭關係網絡圖，協助進行家族資產傳承規劃與轉介拓展，減少重複建檔並自動連帶關係人資訊。</p>
+                        `,
+                        knowledge: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Fuzzy-Search Product Clause Database</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Reconstruct the complex and hard-to-navigate product clause database into a fuzzy-search keyword engine. This allows agents to quickly find answers on-site when asked about specific policy details.</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Instant Visual Policy Audit Report</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Optimise the policy audit report format, using charts instead of dense tables, and simplify the premium calculator so agents can estimate premiums within a minute, significantly increasing sales persuasiveness on-site.</p>
+                                </div>
                             </div>
-                        </div>
-                    `,
-                    tools: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 單一登入與行動 App 優化</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">優化行動裝置登入體驗（支援 FaceID／指紋辨識快速登入），延長閒置逾時時限，減少因頻繁重複輸入密碼或雙重驗證中斷外訪作業。</p>
+                        `,
+                        other: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Progress Transparency & Stable Electronic Signing</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Improve progress tracking transparency so clients can see real-time updates on their applications. Optimise remote signature link expiration times to reduce signing failures and late underwriting queries.</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 Real-Time Team Performance Dashboard</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">Automatically aggregate lead and activity reports for office managers and supervisors, replacing heavy paper-based logging and assisting in recruiting and team coaching decisions with real-time data.</p>
+                                </div>
                             </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 低阻力的名單輸入與行事曆同步</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">支援行動端快速新增客戶名單，簡化繁瑣的必填欄位，並建立官方系統行程與個人 Google 日曆雙向同步，終結手動重複謄寫的無效工時。</p>
-                            </div>
-                        </div>
-                    `,
-                    knowledge: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 模糊搜尋商品條款資料庫</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">將架構繁複且難以檢索的商品條款庫改建為支援自然語言與模糊關鍵字的智慧搜尋引擎，讓業務員外訪時能秒查條款與理賠規定。</p>
-                            </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 即時視覺化保單檢視報告</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">優化保單健檢報告格式，以圖表取代密集表格，並簡化試算流程，讓業務員一分鐘內產出直觀報表，顯著提升現場說服力。</p>
-                            </div>
-                        </div>
-                    `,
-                    other: `
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 進度透明與穩定的電子簽署</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">提高核保進度透明度，讓客戶與業務員可即時追蹤進度；優化遠距簽署連結時效，避免因連結過期導致簽署失敗或補件重工。</p>
-                            </div>
-                            <div>
-                                <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 即時團隊績效儀表板</strong>
-                                <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">為通訊處主管與業務經理自動彙總名單與外訪活動報表，取代繁重的紙本填報，並以即時數據輔助增員與團隊輔導決策。</p>
-                            </div>
-                        </div>
-                    `
-                };
+                        `
+                    };
 
-                const currentMap = isZh ? opportunitiesMapZh : opportunitiesMapEn;
-                opportunitiesContainer.innerHTML = currentMap[cat] || `<div style="color: var(--text-muted);">${isZh ? '請選擇類別以查看優化契機' : 'Select a category to view optimisation opportunities'}</div>`;
+                    const opportunitiesMapZh = {
+                        sales: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 行銷話術數位化資料庫</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">在 AP 系統內建「話術與行銷素材庫」，支援一鍵複製轉發至 LINE 等通訊軟體，協助業務員在拜訪或陌生開發時能即時傳送符合法遵且具吸引力的行銷內容。</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 情境式互動演練工具</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">針對不同年資與新進業務員，設計模組化的拜訪情境模擬演練，協助快速掌握關鍵提問技巧與異議處理話術，提升實體外訪時的客戶信賴感。</p>
+                                </div>
+                            </div>
+                        `,
+                        relations: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 週年與節慶關懷通知自動化</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">整合自動化提醒引擎，於保單週年、客戶生日與重大節慶自動提示並提供批次發送功能，大幅降低手動經營既有客戶關係的時間成本。</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 轉介與世代傳承工具包</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">為高年資業務員提供視覺化家庭關係網絡圖，協助進行家族資產傳承規劃與轉介拓展，減少重複建檔並自動連帶關係人資訊。</p>
+                                </div>
+                            </div>
+                        `,
+                        tools: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 單一登入與行動 App 優化</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">優化行動裝置登入體驗（支援 FaceID／指紋辨識快速登入），延長閒置逾時時限，減少因頻繁重複輸入密碼或雙重驗證中斷外訪作業。</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 低阻力的名單輸入與行事曆同步</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">支援行動端快速新增客戶名單，簡化繁瑣的必填欄位，並建立官方系統行程與個人 Google 日曆雙向同步，終結手動重複謄寫的無效工時。</p>
+                                </div>
+                            </div>
+                        `,
+                        knowledge: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 模糊搜尋商品條款資料庫</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">將架構繁複且難以檢索的商品條款庫改建為支援自然語言與模糊關鍵字的智慧搜尋引擎，讓業務員外訪時能秒查條款與理賠規定。</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 即時視覺化保單檢視報告</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">優化保單健檢報告格式，以圖表取代密集表格，並簡化試算流程，讓業務員一分鐘內產出直觀報表，顯著提升現場說服力。</p>
+                                </div>
+                            </div>
+                        `,
+                        other: `
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 進度透明與穩定的電子簽署</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">提高核保進度透明度，讓客戶與業務員可即時追蹤進度；優化遠距簽署連結時效，避免因連結過期導致簽署失敗或補件重工。</p>
+                                </div>
+                                <div>
+                                    <strong style="color: var(--accent-yellow); font-size: var(--fs-small); display: block; margin-bottom: 6px;">💡 即時團隊績效儀表板</strong>
+                                    <p style="margin: 0; color: var(--text-secondary); font-size: var(--fs-small);">為通訊處主管與業務經理自動彙總名單與外訪活動報表，取代繁重的紙本填報，並以即時數據輔助增員與團隊輔導決策。</p>
+                                </div>
+                            </div>
+                        `
+                    };
+
+                    const currentMap = isZh ? opportunitiesMapZh : opportunitiesMapEn;
+                    opportunitiesContainer.innerHTML = currentMap[cat] || `<div style="color: var(--text-muted);">${isZh ? '請選擇類別以查看優化契機' : 'Select a category to view optimisation opportunities'}</div>`;
+                }
             }
         }
+
+        // Dynamically update quote category tab titles and labels according to active schema capability pillars
+        function renderQuoteCategoryTabs() {
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            const schema = (typeof getActiveJourneySchema === 'function') ? getActiveJourneySchema() : null;
+            
+            // 1. Update section title
+            const titleEl = document.querySelector('[data-i18n="painPointsToolOppTitle"]');
+            if (titleEl) {
+                if (schema && schema.id === 'policyholder') {
+                    titleEl.textContent = isZh ? "保戶痛點分析與自助數位優化契機" : "Policyholder Pain Points & Self-Service Opportunities";
+                } else if (schema && schema.id === 'patient') {
+                    titleEl.textContent = isZh ? "病患就醫痛點分析與照護體驗優化契機" : "Patient Pain Points & Care Experience Opportunities";
+                } else if (schema && schema.id && schema.id !== 'agent') {
+                    titleEl.textContent = isZh ? "填答者痛點分析與系統優化契機" : "Respondent Pain Points & System Opportunities";
+                } else {
+                    titleEl.textContent = isZh ? "業務員痛點分析與工具切入機會" : "Agent Pain Points & Tool Opportunities";
+                }
+            }
+
+            // 2. Update category tab labels
+            const container = document.getElementById('quote-category-tabs');
+            if (!container) return;
+
+            const pillars = (schema && schema.capabilityPillars) || null;
+            const defaultLabelsEn = {
+                sales: "Stakeholder Communication",
+                relations: "Relationship & Service Care",
+                tools: "Platform & Digital Tool Usability",
+                knowledge: "Domain & Professional Knowledge",
+                other: "System Performance & Stability"
+            };
+            const defaultLabelsZh = {
+                sales: "溝通互動與對接",
+                relations: "關係維護與服務流程",
+                tools: "數位工具與平台易用性",
+                knowledge: "專業知識與規則指引",
+                other: "系統效能與作業穩定度"
+            };
+
+            const keys = ['sales', 'relations', 'tools', 'knowledge', 'other'];
+            keys.forEach(k => {
+                const btn = container.querySelector(`button[onclick*="'${k}'"]`);
+                if (!btn) return;
+                const span = btn.querySelector('span[data-i18n]');
+                if (span) {
+                    let label = '';
+                    if (pillars && pillars[k]) {
+                        label = isZh ? (pillars[k].labelZh || pillars[k].labelEn) : (pillars[k].labelEn || pillars[k].labelZh);
+                    } else if (schema && (schema.id === 'agent' || !schema.id)) {
+                        const legacyMapEn = { sales: 'Sales Pitch Communication', relations: 'Customer Relationship Management', tools: 'Digital Tool Familiarity', knowledge: 'Insurance Knowledge', other: 'Device/System Familiarity' };
+                        const legacyMapZh = { sales: '話術銷售溝通', relations: '客戶關係經營', tools: '數位工具熟悉度', knowledge: '專業保險知識', other: '裝置系統熟稔度' };
+                        label = isZh ? legacyMapZh[k] : legacyMapEn[k];
+                    } else {
+                        label = isZh ? defaultLabelsZh[k] : defaultLabelsEn[k];
+                    }
+                    if (label) span.textContent = label;
+                }
+            });
+        }
+        window.renderQuoteCategoryTabs = renderQuoteCategoryTabs;
 
         function renderSubFilters() {
             const container = document.getElementById('sub-filters-list');
@@ -9184,6 +9268,15 @@ window.activeSection = activeSection;
                 const quotesKnowledge = [];
                 const quotesOther = [];
                 
+                const activeSchemaObj = (typeof getActiveJourneySchema === 'function') ? getActiveJourneySchema() : null;
+                const activePillars = (activeSchemaObj && activeSchemaObj.capabilityPillars) || null;
+
+                const salesKeywords = (activePillars && activePillars.sales && activePillars.sales.keywords) || ['pitch', 'sales', 'communication', 'rejection', 'objection', 'negotiation', 'persuasion', 'guidance', 'approach', 'interaction', 'prospecting', 'visiting', 'interview', 'performance', 'salespitch', 'marketing', '話術', '行銷', '銷售', '拜訪', '業績', '溝通', '開發', '拒絕'];
+                const relationsKeywords = (activePillars && activePillars.relations && activePillars.relations.keywords) || ['client', 'relationship', 'cultivation', 'service', 'trust', 'care', 'loyalty', 'maintenance', 'gifting', 'satisfaction', 'referral', 'emotion', '客戶', '關係', '經營', '服務', '信任', '關懷', '售後', '情感', '溫度'];
+                const toolsKeywords = (activePillars && activePillars.tools && activePillars.tools.keywords) || ['digital', 'tool', 'system', 'app', 'operation', 'feature', 'tablet', 'online', 'login', 'password', 'network', 'interface', 'lagging', 'api', 'calendar', 'ipad', '數位', '工具', '系統', '程式', '功能', '平板', '線上', '登入', '密碼', '網路', '卡頓', '慢', '速度'];
+                const knowledgeKeywords = (activePillars && activePillars.knowledge && activePillars.knowledge.keywords) || ['knowledge', 'product', 'clause', 'regulation', 'underwriting', 'claims', 'policy', 'tax', 'legal', 'professional', 'learning', 'declared', 'interest', '知識', '產品', '條款', '規則', '核保', '理賠', '保單', '專業', '學習', '法規'];
+                const otherKeywords = (activePillars && activePillars.other && activePillars.other.keywords) || ['device', 'system', 'familiarity', 'portal', 'computer', '裝置', '系統', '熟稔', '熟悉', '介面', '操作', '入口', '電腦'];
+
                 let unmatchedCount = 0;
                 filteredData.forEach(d => {
                     const q = d.Pains;
@@ -9195,12 +9288,6 @@ window.activeSection = activeSection;
                     uniqueAgentPains.forEach(pItem => {
                         const text = pItem;
                         const textLower = text.toLowerCase();
-                        
-                        const salesKeywords = ['pitch', 'sales', 'communication', 'rejection', 'objection', 'negotiation', 'persuasion', 'guidance', 'approach', 'interaction', 'prospecting', 'visiting', 'interview', 'performance', 'salespitch', 'marketing', '話術', '行銷', '銷售', '拜訪', '業績', '溝通', '開發', '拒絕'];
-                        const relationsKeywords = ['client', 'relationship', 'cultivation', 'service', 'trust', 'care', 'loyalty', 'maintenance', 'gifting', 'satisfaction', 'referral', 'emotion', '客戶', '關係', '經營', '服務', '信任', '關懷', '售後', '情感', '溫度'];
-                        const toolsKeywords = ['digital', 'tool', 'system', 'app', 'operation', 'feature', 'tablet', 'online', 'login', 'password', 'network', 'interface', 'lagging', 'api', 'calendar', 'ipad', '數位', '工具', '系統', '程式', '功能', '平板', '線上', '登入', '密碼', '網路', '卡頓', '慢', '速度'];
-                        const knowledgeKeywords = ['knowledge', 'product', 'clause', 'regulation', 'underwriting', 'claims', 'policy', 'tax', 'legal', 'professional', 'learning', 'declared', 'interest', '知識', '產品', '條款', '規則', '核保', '理賠', '保單', '專業', '學習', '法規'];
-                        const otherKeywords = ['device', 'system', 'familiarity', 'portal', 'computer', '裝置', '系統', '熟稔', '熟悉', '介面', '操作', '入口', '電腦'];
                         
                         let category = null;
                         if (toolsKeywords.some(kw => textLower.includes(kw))) {
@@ -9251,6 +9338,11 @@ window.activeSection = activeSection;
                 if (cKnowledge) cKnowledge.textContent = quotesKnowledge.length;
                 if (cOther) cOther.textContent = quotesOther.length;
                 
+                // Update dynamic quote category labels based on schema
+                if (typeof renderQuoteCategoryTabs === 'function') {
+                    renderQuoteCategoryTabs();
+                }
+
                 // Display default category
                 switchQuoteCategory('sales');
             }
