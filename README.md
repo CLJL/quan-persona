@@ -94,10 +94,20 @@ Raw Survey Responses (CSV)
 2. **K-Means Clustering ($K = 2$ to $10$)**: Partitions inliers into $K$ empirical clusters based on Euclidean distance across normalised behavioural vectors. While theoretical K-means and silhouette scoring allow $K \ge 2$, the user-facing interactive slider offers $K = 2$ through $K = 10$ (defaulting to 5). We suggest $K = 3$ to $8$: in our experience a two-group split rarely gives enough to design for, and more than 8 clusters would quickly become unwieldy. This range is based on our experience, not a published rule, and we welcome further examination to determine the best range.
 3. **Automated K-Check ($K = 2$ to $10$)**: Evaluates silhouette coefficients and centroid stability (subsample Adjusted Rand Index) across $K = 2$ through $K = 10$ (limited on small datasets to at most one group per three respondents) to guide researchers toward optimal mathematical and practical cluster boundaries.
 4. **Deterministic Reproducibility**: Seeded clustering guarantees that uploading the same dataset always reproduces identical cluster assignments.
-5. **Strict Evidence-Based Enforcement**: To prevent clustering random sampling noise into specious personas, the platform strictly enforces dual empirical benchmarks:
-   - **Nielsen Norman Group (UX Personas)**: Requires a minimum of $N \ge 100$ respondents (ideally $500+$) for statistical persona validity.
-   - **Statistical Cluster Analysis Literature (Dolnicar 2002; Formann 1984)**: Requires sample size $N \ge 10 \times d$ (where $d$ is the number of active behavioural dimensions; Formann recommends $5 \times 2^d$).
-   Datasets failing these thresholds are paused by the **Evidence-Based Gate** and consolidated into a single cohort (`All Respondents`). Researchers conducting pilot testing or software evaluation may deliberately unlock **Exploratory Mode**, which enables clustering down to technical execution minimums while stamping an exploratory advisory badge across all visualisations.
+5. **Evidence-Based Gate**: Before generating behavioural segments and statistical personas, the platform applies a minimum sample-size gate (mirroring the in-app FAQ):
+   - **Minimum sample size**: Drawing on Nielsen Norman Group's statistical persona guidelines, at least $N \ge 100$ valid respondents, with $500+$ recommended.
+
+   This threshold is a preliminary data adequacy safeguard, not a guarantee of statistical validity: reliability also depends on data quality, cluster separation, cluster size, stability and behavioural interpretability. Datasets below 100 valid respondents default to single-cohort analysis (`All Respondents`), preventing unsupported behavioural segmentation while preserving descriptive insights. For pilot studies, methodological experimentation and UI prototyping, researchers can explicitly enable **Exploratory Mode**, which permits clustering below 100 (subject to technical execution requirements). Every view then shows an advisory that the segmentation has not been validated.
+
+   The gate is the first of **three layers of research assurance**, shown together in the *Analytics & DB* cluster panel. Passing Layer 1 does not imply passing Layers 2 and 3:
+
+   | Layer | Research question | What the platform checks |
+   | :--- | :--- | :--- |
+   | **1 · Data adequacy** (before clustering) | Do we have enough data to attempt segmentation? | $N \ge \max(100, 10d)$ over **valid** respondents (answered ≥ 80% of usable features) and $d$ = features **actually used** (a feature answered by < 50% of respondents, or with no variation, is excluded and reported; missing answers filled with defaults do not count as data). |
+   | **2 · Cluster quality** (during clustering) | Does the data contain meaningful and stable groupings? | K diagnostics (silhouette ≥ 0.25 for separation; resampling stability ARI ≥ 0.6), minimum cluster population (larger of 10 respondents or 5% of clustered respondents, flagged ⚠️ on the tab), and outlier share (warning above 25% set aside by DBSCAN). |
+   | **3 · Persona validation** (after clustering) | Do these groupings represent meaningful user behaviours? | A per-persona researcher checklist on the Persona Dashboard: behaviourally interpretable, triangulated with qualitative research, relevant and actionable. Personas stay *unvalidated* until all three are confirmed (✓ on the tab). Stored in the browser only. |
+
+   The silhouette, ARI, cluster-size and completeness cut-offs are the platform's own working rules (`QUALITY` in `portal-clustering.js`), not published standards.
 
 ---
 

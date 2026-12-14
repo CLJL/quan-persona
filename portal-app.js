@@ -787,7 +787,7 @@ window.activeSection = activeSection;
                 }
             } else {
                 const schema = getActiveJourneySchema();
-                parsedData = generateSyntheticDataForSchema(schema, 1000);
+                parsedData = generateSyntheticDataForSchema(schema, 600);
             }
 
             updateClusterFeatures();
@@ -5594,7 +5594,7 @@ window.activeSection = activeSection;
         window.openQuestionnaireTemplate = openQuestionnaireTemplate;
         window.downloadCurrentQuestionnaire = downloadCurrentQuestionnaire;
         
-        function generateSyntheticDataForSchema(schema, count = 1000) {
+        function generateSyntheticDataForSchema(schema, count = 600) {
             const list = [];
             const metrics = schema.metrics || [];
             const stages = schema.stages || [];
@@ -5750,7 +5750,7 @@ window.activeSection = activeSection;
                 parsedData = (currentLang === 'zh' && typeof PRE_LOADED_DATA_ZH !== 'undefined') ? PRE_LOADED_DATA_ZH : PRE_LOADED_DATA;
                 window.__customSchemaApplied = false;
             } else {
-                parsedData = generateSyntheticDataForSchema(schema, 1000);
+                parsedData = generateSyntheticDataForSchema(schema, 600);
             }
 
             // 6. Run unsupervised K-means clustering on the new dataset
@@ -7706,6 +7706,7 @@ window.activeSection = activeSection;
             if (emptyState) {
                 emptyState.style.display = 'none';
             }
+            if (typeof syncClusteringAdvisory === 'function') syncClusteringAdvisory();
 
             // Update Counts
             const total = parsedData.length;
@@ -8162,7 +8163,7 @@ window.activeSection = activeSection;
                 } else if (override && override.name && override.name !== 'All Respondents' && override.name !== '全體受訪者') {
                     displayName = override.name;
                 }
-                const displayDesc = `${p.label} (n=${p.count})`;
+                const displayDesc = `${p.label} (n=${p.count})${p.belowMinSize ? (typeof currentLang !== 'undefined' && currentLang === 'zh' ? ' · ⚠️ 低於最低群規模' : ' · ⚠️ below minimum cluster size') : ''}`;
                 
                 const borderStyle = isActive ? `border-color: ${p.color};` : 'border-color: rgba(255,255,255,0.08);';
                 const bgStyle = isActive ? `background: ${p.color}15;` : 'background: transparent;';
@@ -8175,7 +8176,7 @@ window.activeSection = activeSection;
                         onclick="switchArchetype('${p.key}')">
                         <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: var(--fs-body); color: inherit;">
                             <span class="dot" style="${dotStyle} margin: 0; transition: all 0.2s;"></span>
-                            ${displayName}
+                            ${displayName}${p.belowMinSize ? ' ⚠️' : ''}
                         </div>
                     </button>`;
             }).join('');
@@ -8185,9 +8186,9 @@ window.activeSection = activeSection;
             const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
             let badgeHtml = '';
             if (window.__allowExploratoryClustering && eb && !eb.passed) {
-                badgeHtml = `<span style="display:inline-flex; align-items:center; margin-left:8px; padding:3px 8px; border-radius:12px; background:rgba(245, 158, 11, 0.15); border:1px solid rgba(245, 158, 11, 0.4); color:#fbbf24; font-size:11px; font-weight:700;">⚠️ ${isZh ? '探索模式（未經驗證）' : 'Exploratory (Unvalidated)'}</span>`;
+                badgeHtml = `<span style="display:inline-flex; align-items:center; margin-left:8px; padding:3px 8px; border-radius:12px; background:rgba(245, 158, 11, 0.15); border:1px solid rgba(245, 158, 11, 0.4); color:#fbbf24; font-size:11px; font-weight:700;">⚠️ ${isZh ? '探索模式（分群未經驗證）' : 'Exploratory (Segmentation Not Validated)'}</span>`;
             } else if (window.__evidenceBasedBlocked) {
-                badgeHtml = `<button type="button" onclick="toggleExploratoryMode(true)" title="${isZh ? '樣本數低於實證門檻（N<100），點擊可解鎖探索模式執行雛形分群' : 'Sample size under empirical threshold (N<100). Click to unlock Exploratory Mode for prototype clustering'}" style="cursor:pointer; display:inline-flex; align-items:center; gap:4px; margin-left:8px; padding:3px 10px; border-radius:12px; background:rgba(239, 68, 68, 0.15); border:1px solid rgba(239, 68, 68, 0.45); color:#f87171; font-size:11px; font-weight:700; transition:all 0.2s;">🛡️ ${isZh ? '實證防護（單一人群）· 點此解鎖探索分群' : 'Evidence Guard (Single Cohort) · Click to Unlock'}</button>`;
+                badgeHtml = `<button type="button" onclick="toggleExploratoryMode(true)" title="${isZh ? '樣本數未達最低門檻（至少 100 位有效受訪者），點擊可開啟探索模式執行未經驗證的分群' : 'Sample size is below the minimum gate (at least 100 valid respondents). Click to enable Exploratory Mode for unvalidated clustering'}" style="cursor:pointer; display:inline-flex; align-items:center; gap:4px; margin-left:8px; padding:3px 10px; border-radius:12px; background:rgba(239, 68, 68, 0.15); border:1px solid rgba(239, 68, 68, 0.45); color:#f87171; font-size:11px; font-weight:700; transition:all 0.2s;">🛡️ ${isZh ? '實證防護（單一人群）· 點此解鎖探索分群' : 'Evidence Guard (Single Cohort) · Click to Unlock'}</button>`;
             }
             container.innerHTML = tabsHtml + `<button class="capsule-tab all-tab${allActive ? ' active' : ''}" data-key="all" style="display: none;" onclick="switchArchetype('all')"><span class="dot"></span>All</button>` + badgeHtml;
 
@@ -8196,6 +8197,7 @@ window.activeSection = activeSection;
             if (activePersona !== 'all' && !profiles.some(p => p.key === activePersona) && profiles.length > 0) {
                 activePersona = profiles[0].key;
             }
+            if (typeof syncClusteringAdvisory === 'function') syncClusteringAdvisory();
         }
 
 
@@ -9236,11 +9238,8 @@ window.activeSection = activeSection;
             if (allAnalysisBlock) {
                 allAnalysisBlock.style.display = 'block';
                 
-                // Filter data for the active persona/cluster
-                let filteredData = parsedData;
-                if (activePersona !== 'all') {
-                    filteredData = parsedData.filter(d => d.archetype === activePersona);
-                }
+                // Analytics & DB always shows the overall view across all respondents
+                const filteredData = parsedData;
                 
                 // Calculate overall keyword lists
                 const barriersList = filteredData.map(a => a.Conflict).filter(Boolean);

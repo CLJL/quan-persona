@@ -1476,6 +1476,7 @@
                         }
                     }
                     agentObj[`Journey_${step}_Rating`] = ratingVal.toFixed(1);
+                    agentObj[`Journey_${step}_RatingObserved`] = !!rawEmotion; // false = defaulted to 3.0, not a real answer (Layer 1 data adequacy)
                 }
                 if (allPains.length > 0) agentObj.Pains = allPains.join('; ');
 
@@ -1499,8 +1500,8 @@
                     successMsg = isZh ? `已載入您上次儲存的問卷資料（${list.length} 筆）。` : `Loaded your saved survey data (${list.length} responses).`;
                 } else if (window.__evidenceBasedBlocked) {
                     successMsg = isZh
-                        ? `✓ 成功解析並匯入 ${list.length} 筆問卷數據。因樣本數未達統計門檻（N<100），實證防護已暫停多群分群並以單一人群呈現。如欲強行分群請點擊分頁上的「解鎖探索分群」。`
-                        : `✓ Successfully imported ${list.length} survey responses. Because sample size is under the empirical threshold (N<100), Evidence Guard has grouped all respondents into a single cohort. Click the badge to unlock Exploratory Mode.`;
+                        ? `✓ 成功解析並匯入 ${list.length} 筆問卷數據。因樣本數未達最低門檻（至少 100 位有效受訪者），系統預設進入單一整體分析。如為前導測試或介面雛形，可點擊分頁上的徽章開啟探索模式。`
+                        : `✓ Successfully imported ${list.length} survey responses. The sample is below the minimum gate (at least 100 valid respondents), so the dataset defaults to single-cohort analysis. For pilot or prototyping use, click the badge to enable Exploratory Mode.`;
                 } else {
                     successMsg = isZh
                         ? `✓ 成功解析並匯入 ${list.length} 筆問卷數據，AI 客群分群與歷程地圖已即時更新！`

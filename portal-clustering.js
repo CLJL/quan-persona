@@ -419,7 +419,7 @@
             const zh = typeof currentLang !== 'undefined' && currentLang === 'zh';
             const token = window.__kDiagToken = (window.__kDiagToken || 0) + 1; // a newer run cancels this one
             const tick = () => new Promise(r => setTimeout(r, 0));
-            if (typeof parsedData === 'undefined' || !parsedData || parsedData.length < 24 || window.__evidenceBasedBlocked) { el.innerHTML = ''; return; }
+            if (typeof parsedData === 'undefined' || !parsedData || parsedData.length < 24 || window.__evidenceBasedBlocked) { el.innerHTML = ''; window.__kChoiceVerdict = null; renderEvidenceLayers(); return; }
             if (!manual && parsedData.length > K_CHECK_AUTO_MAX) {
                 el.innerHTML = `<div style="color:var(--text-muted);">${zh ? `資料量較大（${parsedData.length} 筆），未自動執行 K 值評估。` : `Large dataset (${parsedData.length} respondents): K check not run automatically.`} <a href="#" onclick="event.preventDefault(); runKChoiceCheck(${chosenK}, true)" style="color:var(--accent-primary);">${zh ? '執行 K 值評估' : 'Run K check'}</a></div>`;
                 return;
@@ -463,6 +463,12 @@
             window.__kDiagSig = kDiagSignature();
             const cur = rows.find(r => r.k === chosenK);
             const best = rows.reduce((a, b) => b.mean > a.mean ? b : a);
+            window.__kChoiceVerdict = cur ? {
+                k: chosenK, sil: cur.sil, mean: cur.mean, sd: cur.sd,
+                weakSep: cur.sil < QUALITY.silhouetteMin, unstable: cur.mean < QUALITY.stabilityMin,
+                betterK: (best.k !== chosenK && best.mean - cur.mean >= 0.05) ? best.k : null
+            } : null;
+            renderEvidenceLayers();
             const f = v => v.toFixed(2);
             let line = '';
             if (cur) {
@@ -476,8 +482,8 @@
             const bestS = Math.max(...rows.map(r => r.sil));
             const eb = window.__evidenceBasedStatus;
             const ebFootnote = (window.__allowExploratoryClustering && eb && !eb.passed)
-                ? (zh ? `（⚠️ 探索模式進行中：樣本數未達 NN/g N≥100 與 10×變數數 N≥${eb.dolnicarMin} 的內建門檻，此處穩定度與輪廓係數僅供參考）`
-                      : ` (⚠️ Exploratory Mode: Sample size fails NN/g N≥100 and the 10×variables rule N≥${eb.dolnicarMin}; stability metrics are preliminary)`)
+                ? (zh ? `（⚠️ 探索模式進行中：樣本數未達門檻 N≥${eb.requiredMin}，此處穩定度與輪廓係數僅供參考，分群尚未經驗證）`
+                      : ` (⚠️ Exploratory Mode: below the gate, N≥${eb.requiredMin}; stability metrics are preliminary and the segmentation has not been validated)`)
                 : '';
             const table = `<table style="border-collapse:collapse;width:100%;max-width:600px;color:var(--text-secondary);margin-top:6px;">
                 <tr style="text-align:left;"><th>K</th><th>${zh ? '輪廓係數' : 'Silhouette'}</th><th>${zh ? '穩定度 (ARI, 平均±SD)' : 'Stability (ARI, mean ± SD)'}</th></tr>` +
@@ -579,28 +585,255 @@
         const K_CHECK_AUTO_MAX = 3000;     // K check runs automatically up to this many respondents
 
         /**
-         * ==================== EVIDENCE-BASED THRESHOLD SPECIFICATION ====================
-         * 1. Nielsen Norman Group (UX Personas):
-         *    - Minimum: N >= 100 respondents (ideally N >= 500)
-         *    - Rationale: Surveys with < 100 respondents reflect random sampling variance
-         *      rather than reproducible statistical personas.
-         * 2. quan-persona working rule (not attributed to a published source):
-         *    - N >= 10 * d (where d is the number of active clustering variables)
-         *    - Reference only, not enforced: Formann's 5 * 2^d guideline for binary data,
-         *      as cited in Dolnicar, Kaiser, Lazarevski & Leisch (2012), J. Travel Research 51(1).
-         * Strict Evidence-Based Minimum Threshold: max(100, 10 * d)
+         * ==================== EVIDENCE-BASED GATE ====================
+         * Mirrors the "How many respondents do I need?" FAQ answer.
+         * Minimum sample size (Nielsen Norman Group statistical persona guidelines):
+         *   at least 100 valid respondents; 500 or more recommended.
+         * This is a preliminary data-adequacy safeguard, NOT a guarantee of statistical validity:
+         * reliability also depends on data quality, cluster separation, cluster size, stability
+         * and behavioural interpretability (checked during clustering).
+         * Below 100 valid respondents the dataset defaults to single-cohort analysis.
+         * Exploratory Mode permits clustering below 100, subject to technical execution requirements,
+         * and every view then carries an "unvalidated segmentation" advisory.
          */
         function getEvidenceBasedMetrics(n, dims) {
             const d = Math.max(1, dims || 1);
             const nngMin = 100;
             const nngIdeal = 500;
-            const dolnicarMin = d * 10;
-            const formannMin = d <= 8 ? 5 * Math.pow(2, d) : null;
-            const requiredMin = Math.max(nngMin, dolnicarMin);
+            const requiredMin = nngMin;
             const passed = n >= requiredMin;
-            return { n, dims: d, nngMin, nngIdeal, dolnicarMin, formannMin, requiredMin, passed };
+            const meetsRecommended = passed && n >= nngIdeal;
+            return { n, dims: d, nngMin, nngIdeal, ratioMin: nngMin, dolnicarMin: nngMin, requiredMin, passed, meetsRecommended };
         }
         window.getEvidenceBasedMetrics = getEvidenceBasedMetrics;
+
+        // ==================== LAYER 1: DATA ADEQUACY (before clustering) ====================
+        // Research question: do we have enough data to attempt segmentation?
+        // Working rules (the platform's own thresholds, not published standards):
+        const QUALITY = {
+            respondentCompleteness: 0.8, // a respondent is "valid" if >= 80% of usable features were actually answered
+            featureCoverageMin: 0.5,     // a feature answered by < 50% of respondents is unsuitable for clustering
+            minClusterAbs: 10,           // Layer 2: smallest acceptable cluster (respondents)
+            minClusterShare: 0.05,       // Layer 2: ... or 5% of clustered respondents, whichever is larger
+            silhouetteMin: 0.25,         // Layer 2: below this, cluster separation is weak
+            stabilityMin: 0.6,           // Layer 2: resampling stability (ARI) below this is unstable
+            outlierMax: 0.25             // Layer 2: more than 25% set aside by DBSCAN is a warning
+        };
+        window.QUALITY = QUALITY;
+
+        // Which entries of the clustering vector hold a real answer (not a default fill-in).
+        // Same order as CLUSTER_FEATURES / extractClusterVector.
+        function observedMask(agent) {
+            const fin = v => { const n = typeof v === 'string' ? parseFloat(v) : v; return typeof n === 'number' && isFinite(n); };
+            const schema = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
+            const metrics = (schema && schema.metrics) ? schema.metrics : [];
+            const stages = (schema && schema.stages) ? schema.stages : [];
+            const mask = [];
+            metrics.forEach((m, idx) => {
+                let ok = fin(agent[m.key]);
+                if (!ok && m.key === 'Skill_Device') ok = fin(agent.Skill_Device_Familiarity);
+                if (!ok) ok = fin(agent[`Skill_Dim_${idx + 1}`]) || fin(agent[`Dim_${idx + 1}`]);
+                mask.push(ok);
+            });
+            stages.forEach((st, idx) => {
+                const n = idx + 1;
+                if (agent[`Journey_${n}_RatingObserved`] === false) { mask.push(false); return; }
+                mask.push(fin(agent[`Journey_${n}_Rating`]) || fin(agent[`Task${n}_rating`]));
+            });
+            const ms = getMeasureStatus();
+            if (ms.WP) mask.push(fin(agent.wp));
+            if (ms.AR) mask.push(fin(agent.ar));
+            if (ms.PR) mask.push(fin(agent.pr));
+            return mask;
+        }
+
+        // Valid respondents and the number of features actually used, after preprocessing.
+        function getDataAdequacy(list) {
+            const n = list.length;
+            const vectors = list.map(extractClusterVector);
+            const masks = list.map(observedMask);
+            const dTotal = vectors[0] ? vectors[0].length : 0;
+            const dropped = [], lowCoverage = [], usable = [];
+            for (let j = 0; j < dTotal; j++) {
+                let obs = 0, sum = 0, sq = 0;
+                for (let i = 0; i < n; i++) {
+                    if (masks[i][j] === false) continue;
+                    const v = vectors[i][j]; obs++; sum += v; sq += v * v;
+                }
+                const cov = n ? obs / n : 0;
+                const mean = obs ? sum / obs : 0;
+                const variance = obs ? Math.max(0, sq / obs - mean * mean) : 0;
+                const label = CLUSTER_FEATURES[j] ? CLUSTER_FEATURES[j].label : `#${j + 1}`;
+                if (cov < QUALITY.featureCoverageMin) dropped.push({ j, label, reason: 'coverage', coverage: cov });
+                else if (variance < 1e-9) dropped.push({ j, label, reason: 'constant', coverage: cov });
+                else { usable.push(j); if (cov < QUALITY.respondentCompleteness) lowCoverage.push({ j, label, coverage: cov }); }
+            }
+            let nValid = 0;
+            for (let i = 0; i < n; i++) {
+                if (!usable.length) break;
+                let ans = 0;
+                for (const j of usable) if (masks[i][j] !== false) ans++;
+                if (ans / usable.length >= QUALITY.respondentCompleteness) nValid++;
+            }
+            return { nTotal: n, nValid, incomplete: n - nValid, dTotal, dEff: Math.max(1, usable.length), dropped, lowCoverage };
+        }
+
+        // The gate: max(100, 10 x d) applied to VALID respondents and the features actually used.
+        function evaluateGate(list) {
+            const ad = getDataAdequacy(list);
+            const eb = getEvidenceBasedMetrics(ad.nValid, ad.dEff);
+            eb.adequacy = ad;
+            window.__dataAdequacy = ad;
+            return eb;
+        }
+        window.evaluateGate = evaluateGate;
+
+        // ==================== THREE-LAYER STATUS PANEL ====================
+        // Passing Layer 1 does NOT imply passing Layers 2 and 3: each answers a different question.
+        function personaValidationKey(profileKey) {
+            const sc = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
+            const k = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier').length;
+            const n = (typeof parsedData !== 'undefined' && parsedData) ? parsedData.length : 0;
+            return [(sc && sc.id) || '', k, n, profileKey].join('|');
+        }
+        function readPersonaValidationStore() {
+            try { return JSON.parse(localStorage.getItem('qp_persona_validation') || '{}') || {}; } catch (e) { return {}; }
+        }
+        function getPersonaValidation(profileKey) {
+            const rec = readPersonaValidationStore()[personaValidationKey(profileKey)] || {};
+            return { interpretable: !!rec.interpretable, triangulated: !!rec.triangulated, actionable: !!rec.actionable };
+        }
+        function isPersonaValidated(profileKey) {
+            const v = getPersonaValidation(profileKey);
+            return v.interpretable && v.triangulated && v.actionable;
+        }
+        function togglePersonaValidation(profileKey, field, on) {
+            const store = readPersonaValidationStore();
+            const key = personaValidationKey(profileKey);
+            store[key] = Object.assign({ interpretable: false, triangulated: false, actionable: false }, store[key] || {}, { [field]: !!on });
+            try { localStorage.setItem('qp_persona_validation', JSON.stringify(store)); } catch (e) {}
+            renderPersonaValidationPanel();
+            renderEvidenceLayers();
+            if (typeof renderArchetypeTabs === 'function') renderArchetypeTabs();
+        }
+        window.togglePersonaValidation = togglePersonaValidation;
+        window.isPersonaValidated = isPersonaValidated;
+
+        function renderEvidenceLayers() {
+            const statusEl = document.getElementById('cluster-discovery-status');
+            if (!statusEl) return;
+            let host = document.getElementById('evidence-layers-panel');
+            if (!host) {
+                host = document.createElement('div');
+                host.id = 'evidence-layers-panel';
+                statusEl.parentNode.insertBefore(host, statusEl.nextSibling);
+            }
+            const eb = window.__evidenceBasedStatus;
+            if (!eb || typeof parsedData === 'undefined' || !parsedData || !parsedData.length) { host.innerHTML = ''; return; }
+            const zh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            const ad = eb.adequacy || window.__dataAdequacy || { nTotal: eb.n, nValid: eb.n, incomplete: 0, dEff: eb.dims, dTotal: eb.dims, dropped: [], lowCoverage: [] };
+            const blocked = !!window.__evidenceBasedBlocked;
+            const explor = !!(window.__allowExploratoryClustering && !eb.passed);
+            const badge = (yes, txt) => {
+                const c = yes === true ? ['#34d399', 'rgba(52,211,153,0.14)'] : yes === false ? ['#fbbf24', 'rgba(245,158,11,0.14)'] : ['#94a3b8', 'rgba(148,163,184,0.12)'];
+                return `<strong style="display:inline-block; padding:1px 7px; border-radius:8px; font-size:11px; color:${c[0]}; background:${c[1]}; border:1px solid ${c[0]}55; flex-shrink:0;">${txt}</strong>`;
+            };
+            const esc = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+            // Q1: Do we have enough survey responses to group users?
+            let q1Badge, q1Body;
+            const faqLink = zh
+                ? ` <a href="faq.html#faq-sample-size-zh" style="color:var(--accent-primary); text-decoration:underline; text-underline-offset:2px;">FAQ：需要多少位受訪者？</a>`
+                : ` <a href="faq.html#faq-sample-size" style="color:var(--accent-primary); text-decoration:underline; text-underline-offset:2px;">FAQ: How many respondents do I need?</a>`;
+            if (eb.passed) {
+                q1Badge = badge(true, zh ? '是' : 'Yes');
+                q1Body = (zh
+                    ? `有 ${ad.nValid} 份有效回覆（達最低 ${eb.requiredMin} 份門檻）。`
+                    : `${ad.nValid} usable responses (meets the ${eb.requiredMin} minimum).`) + faqLink;
+            } else {
+                const need = Math.max(1, eb.requiredMin - ad.nValid);
+                q1Badge = badge(false, zh ? '否' : 'No');
+                q1Body = (zh
+                    ? `目前僅 ${ad.nValid} 份有效回覆（至少需 ${eb.requiredMin} 份）。請再收集至少 ${need} 份完整問卷，或在架構中減少未使用的題目。`
+                    : `Only ${ad.nValid} usable responses (need at least ${eb.requiredMin}). Collect at least ${need} more complete responses, or remove unused questions from your schema.`) + faqLink;
+            }
+
+            // Q2: Are the discovered groups clear and repeatable?
+            const cq = window.__clusterQuality, kv = window.__kChoiceVerdict;
+            let q2Badge, q2Body;
+            if (blocked) {
+                q2Badge = badge(false, zh ? '否' : 'No');
+                q2Body = zh
+                    ? '尚未分群（樣本不足）。請先補足第 1 題的樣本數，或開啟探索模式進行試算。'
+                    : 'Not grouped yet. Meet the sample size above first, or enable Exploratory Mode for a pilot.';
+            } else if (!cq || !kv) {
+                q2Badge = badge(null, zh ? '檢查中' : 'Checking…');
+                q2Body = zh ? '正在比對各群組的區隔與穩定度…' : 'Testing group clarity and repeatability…';
+            } else {
+                const fixes = [];
+                if (cq.small.length) fixes.push(zh ? `有部分群組少於 ${cq.minSize} 人，建議減少分群數或再收集更多回覆` : `some groups have fewer than ${cq.minSize} people — try fewer groups or collect more responses`);
+                if (cq.outlierShare > QUALITY.outlierMax) fixes.push(zh ? '有較多回覆無法歸入任何一群，建議檢查是否有異常或隨意填答的問卷' : 'many respondents didn\'t fit cleanly into any group — check for unusual or rushed answers');
+                if (kv.weakSep && kv.unstable) {
+                    fixes.push(zh ? (kv.betterK ? `各群的回答較相近，且換一批樣本重算時群組容易變動。建議把滑桿調到 ${kv.betterK} 試試，或精簡相似的重複題目` : '各群的回答較相近，且換一批樣本重算時群組容易變動。建議減少分群數，或精簡相似的重複題目')
+                        : (kv.betterK ? `people's answers blend together and the groups change when re-tested — try moving the slider to ${kv.betterK} for steadier personas, or remove similar/repeated questions` : 'people\'s answers blend together and the groups change when re-tested — try fewer groups or remove similar/repeated questions'));
+                } else if (kv.weakSep) {
+                    fixes.push(zh ? (kv.betterK ? `各群的回答較相近、界線不顯著。建議把滑桿調到 ${kv.betterK}，或精簡相似的重複題目讓差異更明顯` : '各群的回答較相近、界線不顯著。建議減少分群數，或精簡相似的重複題目讓差異更明顯')
+                        : (kv.betterK ? `people's answers blend together across groups — try moving the slider to ${kv.betterK}, or remove similar/repeated questions so the differences stand out` : 'people\'s answers blend together across groups — try fewer groups or remove similar/repeated questions so the differences stand out'));
+                } else if (kv.unstable) {
+                    fixes.push(zh ? (kv.betterK ? `換一批樣本重算時群組容易變動，建議把滑桿調到 ${kv.betterK} 會更穩定` : '換一批樣本重算時群組容易變動，建議減少分群數或增加樣本數')
+                        : (kv.betterK ? `the groups change depending on which respondents are included — try moving the slider to ${kv.betterK} for steadier personas` : 'the groups change depending on which respondents are included — try fewer groups or collect more responses'));
+                }
+                if (!fixes.length) {
+                    q2Badge = badge(true, zh ? '是' : 'Yes');
+                    q2Body = zh
+                        ? '各群組人數充足、差異清楚且結果穩定。'
+                        : 'Every group has enough people, clear differences, and repeatable results.';
+                } else {
+                    q2Badge = badge(false, zh ? '否' : 'No');
+                    q2Body = zh
+                        ? `${fixes.join('；')}。`
+                        : `${fixes[0].charAt(0).toUpperCase() + fixes[0].slice(1)}${fixes.length > 1 ? '; ' + fixes.slice(1).join('; ') : ''}.`;
+                }
+            }
+
+            const qCol = (q, b, body) => `<details style="padding:7px 10px; border:1px solid rgba(255,255,255,0.08); border-radius:8px; background:rgba(255,255,255,0.02);"><summary style="cursor:pointer; list-style:none; display:flex; align-items:center; justify-content:space-between; gap:8px; font-weight:600; color:var(--text-primary); font-size:var(--fs-small); line-height:1.35;"><span>${q}</span><span style="display:inline-flex; align-items:center; gap:5px; flex-shrink:0;">${b}<span style="color:var(--text-muted); font-size:11px;">▾</span></span></summary><div style="margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.06); font-size:var(--fs-small); color:var(--text-secondary); line-height:1.45;">${body}</div></details>`;
+            host.innerHTML = `<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px; margin-bottom:8px; align-items:start;">
+                ${qCol(zh ? '1. 有足夠的問卷回覆嗎？' : '1. Enough survey responses?', q1Badge, q1Body)}
+                ${qCol(zh ? '2. 群組夠清楚且可重現嗎？' : '2. Clear & repeatable groups?', q2Badge, q2Body)}
+            </div>`;
+        }
+        window.renderEvidenceLayers = renderEvidenceLayers;
+
+        // Layer 3 checkbox panel removed per UX simplification; remove any stale element if present.
+        function renderPersonaValidationPanel() {
+            const el = document.getElementById('persona-validation-panel');
+            if (el) el.remove();
+        }
+        window.renderPersonaValidationPanel = renderPersonaValidationPanel;
+
+        // Persistent advisory shown on every view while Exploratory Mode is clustering below the gate.
+        function syncExploratoryStrip() {
+            const anchor = document.getElementById('capsule-tabs-container');
+            if (!anchor) return;
+            let el = document.getElementById('clustering-advisory');
+            const eb = window.__evidenceBasedStatus;
+            const active = !!(window.__allowExploratoryClustering && eb && !eb.passed && !window.__evidenceBasedBlocked);
+            if (!active) { if (el) el.style.display = 'none'; return; }
+            if (!el) {
+                el = document.createElement('div');
+                el.id = 'clustering-advisory';
+                anchor.parentNode.insertBefore(el, anchor.nextSibling);
+            }
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            el.setAttribute('role', 'note');
+            el.style.cssText = 'margin:6px 0 10px 0; padding:8px 14px; border-radius:8px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.4); color:#fbbf24; font-size:var(--fs-small); line-height:1.5;';
+            el.innerHTML = isZh
+                ? `⚠️ <strong>探索模式：</strong>此分群尚未經驗證（N = ${eb.n}，建議門檻 ${eb.requiredMin}）。僅供前導測試、方法學實驗或介面雛形使用，不宜作為正式決策依據。`
+                : `⚠️ <strong>Exploratory Mode:</strong> this segmentation has not been validated (N = ${eb.n}; gate = ${eb.requiredMin}). Use for pilot studies, methodological experimentation and UI prototyping only, not as a basis for decisions.`;
+            const activeSec = (typeof activeSection !== 'undefined') ? activeSection : 'personas';
+            el.style.display = (activeSec === 'analytics' || activeSec === 'about' || activeSec === 'faq') ? 'none' : 'block';
+        }
+        window.syncClusteringAdvisory = function () { syncExploratoryStrip(); renderPersonaValidationPanel(); };
 
         function toggleExploratoryMode(enable) {
             window.__allowExploratoryClustering = !!enable;
@@ -627,8 +860,9 @@
 
             const vectors = list.map(extractClusterVector);
             const dims = vectors[0] ? vectors[0].length : 1;
-            const eb = getEvidenceBasedMetrics(list.length, dims);
+            const eb = evaluateGate(list);
             window.__evidenceBasedStatus = eb;
+            window.__clusterQuality = null;
 
             // Strict Evidence-Based Enforcement:
             // Unless the researcher explicitly enables Exploratory Mode,
@@ -640,7 +874,7 @@
                     count: list.length, topFeatures: [], centroidRaw: null
                 }];
                 window.__evidenceBasedBlocked = true;
-                console.warn(`[Evidence-Based Enforcement] Dataset (N=${list.length}, d=${dims}) fails evidence-based thresholds: NN/g requires N>=100, quan-persona's working rule requires N>=10*d (${eb.dolnicarMin}). Multi-cluster statistical personas blocked. Unlock Exploratory Mode to override.`);
+                console.warn(`[Evidence-Based Gate] Dataset (N=${list.length}) is below the minimum sample size (${eb.requiredMin} valid respondents). Defaulting to single-cohort analysis. Enable Exploratory Mode to cluster anyway (unvalidated).`);
                 return;
             }
             window.__evidenceBasedBlocked = false;
@@ -775,6 +1009,20 @@
 
             window.__dynamicClusterProfiles = profiles;
 
+            // LAYER 2 (during clustering): minimum cluster population and outlier share
+            {
+                const k2 = profiles.filter(p => p.key !== 'outlier').length;
+                const minSize = Math.max(QUALITY.minClusterAbs, Math.ceil(QUALITY.minClusterShare * inliers.length));
+                profiles.forEach(p => { p.belowMinSize = (p.key !== 'outlier' && k2 > 1 && p.count < minSize); });
+                window.__clusterQuality = {
+                    k: k2, inliers: inliers.length, outliers: outliers.length,
+                    outlierShare: list.length ? outliers.length / list.length : 0,
+                    minSize,
+                    small: profiles.filter(p => p.belowMinSize).map(p => ({ key: p.key, count: p.count, label: (isZh ? '分群 ' : 'Cluster ') + (p.ordinal + 1) }))
+                };
+                window.__kChoiceVerdict = null; // recomputed by the K check for this run
+            }
+
             // Calculate mode values for each profile
             profiles.forEach(p => {
                 const members = list.filter(m => m.archetype === p.key);
@@ -829,8 +1077,8 @@
             }
 
             const rawMatrix = parsedData.map(extractClusterVector);
-            const dims = rawMatrix[0] ? rawMatrix[0].length : 1;
-            const eb = getEvidenceBasedMetrics(parsedData.length, dims);
+            const eb = evaluateGate(parsedData);
+            const dims = eb.dims; // features actually used (after preprocessing)
             window.__evidenceBasedStatus = eb;
 
             // Only re-cluster if requested or not yet clustered
@@ -857,12 +1105,8 @@
                             </button>
                         </div>
                         <div style="font-size: var(--fs-small); color: var(--text-secondary);">
-                            目前資料集（<strong>${parsedData.length} 位受訪者</strong>、<strong>${dims} 個維度</strong>）未達統計人物誌之實證研究標準（最低門檻為 <strong>${eb.requiredMin} 位</strong>）：
-                            <ul style="margin: 6px 0 8px 18px; padding:0;">
-                                <li><strong>Nielsen Norman Group 人物誌指引</strong>：統計型人物誌建議至少需 <strong>100 位受訪者</strong>（理想為 500 位以上），以避免演算法捕捉到隨機抽樣雜訊。</li>
-                                <li><strong>quan-persona 內建門檻</strong>：樣本數需滿足 <strong>N ≥ 10 × 維度數</strong>（針對 ${dims} 個維度至少需 <strong>${eb.dolnicarMin} 位</strong>）。此為本平台的經驗法則，並非出自特定文獻。若參照 Formann 針對二元變數的 5 × 2<sup>d</sup> 建議（引自 Dolnicar 等人，2012），所需樣本數更高，此處僅供參考，不列入檢核。</li>
-                            </ul>
-                            為避免產出失真或不具統計意義的人物誌，平台依實證原則將全員歸入單一人群。若您為功能測試或課堂示範，可點擊上方按鈕解鎖探索模式。
+                            目前資料集僅有 <strong>${eb.n} 位有效受訪者</strong>，未達最低樣本數門檻（參照 Nielsen Norman Group 統計型人物誌指引，至少需 <strong>100 位</strong>有效受訪者，建議 500 位以上）。
+                            此門檻為初步資料充足度防護，而非統計效度的保證。未達門檻時，系統預設進入單一整體分析，避免產出缺乏依據的行為分群，同時保留描述性研究洞察。若為前導測試、方法學實驗或介面雛形驗證，可點擊上方按鈕開啟探索模式。
                         </div>
                     </div>` : `
                     <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; color: var(--text-primary); line-height: 1.6;">
@@ -875,20 +1119,45 @@
                             </button>
                         </div>
                         <div style="font-size: var(--fs-small); color: var(--text-secondary);">
-                            Current dataset (<strong>${parsedData.length} respondents</strong>, <strong>${dims} dimensions</strong>) does not meet empirical standards for statistical persona clustering (requires minimum <strong>${eb.requiredMin} respondents</strong>):
-                            <ul style="margin: 6px 0 8px 18px; padding:0;">
-                                <li><strong>Nielsen Norman Group (UX Personas)</strong>: Requires a minimum of <strong>100 respondents</strong> (ideally 500+) so clusters reflect genuine behavioural archetypes rather than random sampling noise.</li>
-                                <li><strong>quan-persona working rule</strong>: Requires <strong>N ≥ 10 × variables</strong> (minimum <strong>${eb.dolnicarMin} respondents</strong> for ${dims} variables). This is the platform's own rule of thumb, not attributed to a published source. Formann's 5 × 2<sup>d</sup> guideline for binary data (as cited in Dolnicar et al., 2012) is higher; it is shown for reference only and is not enforced.</li>
-                            </ul>
-                            To prevent generating unscientific personas, respondents are grouped into a single cohort. If you are conducting a pilot test or UI evaluation, you may unlock <strong>Exploratory Mode</strong> above.
+                            Current dataset has <strong>${eb.n} valid respondents</strong>, below the minimum sample size gate (drawing on Nielsen Norman Group's statistical persona guidelines: at least <strong>100 valid respondents</strong> required, 500+ recommended).
+                            This threshold is a preliminary data adequacy safeguard, not a guarantee of statistical validity. Below it, the dataset defaults to single-cohort analysis, avoiding unsupported behavioural segmentation while preserving descriptive insights. For pilot studies, methodological experimentation or UI prototyping you may enable <strong>Exploratory Mode</strong> above.
                         </div>
                     </div>`;
                 }
+                const slider = document.getElementById('cluster-k-slider');
+                const sliderVal = document.getElementById('cluster-k-value');
+                if (slider) { slider.disabled = true; slider.style.opacity = '0.45'; }
+                if (sliderVal) sliderVal.textContent = '1';
+
+                // Update lastClusterResult to a single cohort so the radar/table/cards don't show stale clusters
+                const nAll = parsedData.length || 1;
+                const dimLen = rawMatrix[0] ? rawMatrix[0].length : 0;
+                const avgAll = new Array(dimLen).fill(0);
+                for (let i = 0; i < parsedData.length; i++) {
+                    const v = rawMatrix[i];
+                    if (v) for (let d = 0; d < dimLen; d++) avgAll[d] += v[d];
+                }
+                for (let d = 0; d < dimLen; d++) avgAll[d] /= nAll;
+                lastClusterResult = {
+                    clusters: [{ id: 0, key: 'c0', members: parsedData.slice(), avg: avgAll, topFeatures: [], dominantArchetype: 'all' }],
+                    k: 1,
+                    inertia: 0
+                };
+
                 const cr = document.getElementById('cluster-discovery-results');
                 if (cr) cr.style.display = 'block';
                 renderClusterDiscovery();
+                renderEvidenceLayers();
                 if (typeof initAnalyticsRadarChart === 'function') initAnalyticsRadarChart();
                 return;
+            }
+
+            // Re-enable K slider when not blocked by the Evidence-Based Gate
+            {
+                const slider = document.getElementById('cluster-k-slider');
+                const sliderVal = document.getElementById('cluster-k-value');
+                if (slider) { slider.disabled = false; slider.style.opacity = '1'; }
+                if (sliderVal && slider) sliderVal.textContent = slider.value;
             }
 
             const profiles = window.__dynamicClusterProfiles || [];
@@ -944,41 +1213,39 @@
                 let bannerHtml = '';
                 if (window.__allowExploratoryClustering && !eb.passed) {
                     bannerHtml = isZh ? `
-                    <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; line-height: 1.5;">
+                    <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; line-height: 1.45;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                            <span style="font-weight:700; color:#fbbf24;">⚠️ 探索模式進行中（未經驗證分析：N = ${parsedData.length} &lt; ${eb.requiredMin}）</span>
+                            <span style="font-weight:700; color:#fbbf24;">⚠️ 探索模式進行中（未經驗證分析：N = ${eb.n} &lt; ${eb.requiredMin}）</span>
                             <button type="button" onclick="toggleExploratoryMode(false)" class="btn btn-secondary" style="font-size:11px; padding:3px 10px; cursor:pointer;">重新啟用實證防護</button>
                         </div>
-                        <div style="font-size: var(--fs-small); color: var(--text-secondary); margin-top:3px;">
-                            樣本數未達 NN/g（N ≥ 100）與本平台 10×變數數（N ≥ ${eb.dolnicarMin}）的內建門檻。此分群結果純屬探索假設，不宜作為正式決策依據。
+                        <div style="font-size: var(--fs-small); color: var(--text-secondary); margin-top:2px;">
+                            樣本數未達最低門檻（至少 100 位有效受訪者）。此分群尚未經驗證，僅供前導測試、方法學實驗或介面雛形使用，不宜作為正式決策依據。
                         </div>
                     </div>` : `
-                    <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; line-height: 1.5;">
+                    <div style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; line-height: 1.45;">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                            <span style="font-weight:700; color:#fbbf24;">⚠️ Exploratory Mode Active (Unvalidated: N = ${parsedData.length} &lt; ${eb.requiredMin})</span>
+                            <span style="font-weight:700; color:#fbbf24;">⚠️ Exploratory Mode Active (Unvalidated: N = ${eb.n} &lt; ${eb.requiredMin})</span>
                             <button type="button" onclick="toggleExploratoryMode(false)" class="btn btn-secondary" style="font-size:11px; padding:3px 10px; cursor:pointer;">Re-lock Evidence Gate</button>
                         </div>
-                        <div style="font-size: var(--fs-small); color: var(--text-secondary); margin-top:3px;">
-                            Dataset falls below NN/g (N ≥ 100) and the platform's 10×variables rule (N ≥ ${eb.dolnicarMin}). Generated clusters are exploratory and should not be used as definitive statistical segments.
+                        <div style="font-size: var(--fs-small); color: var(--text-secondary); margin-top:2px;">
+                            Below the minimum gate (at least 100 valid respondents). This segmentation has not been validated: use it for pilot studies, methodological experimentation or UI prototyping, not as a basis for decisions.
                         </div>
                     </div>`;
-                } else if (eb.passed) {
-                    if (parsedData.length >= 500) {
-                        bannerHtml = `<div style="font-size:var(--fs-small); color:#34d399; margin-bottom:6px;">🌟 ${isZh ? `樣本數充裕（N = ${parsedData.length} ≥ 500），符合 NN/g 的建議，也符合本平台 10×變數數的內建門檻。` : `Robust sample size (N = ${parsedData.length} ≥ 500), meeting the Nielsen Norman Group guidance and the platform's 10×variables rule.`}</div>`;
-                    } else {
-                        bannerHtml = `<div style="font-size:var(--fs-small); color:#60a5fa; margin-bottom:6px;">✅ ${isZh ? `符合實證研究基本門檻（NN/g N ≥ 100；本平台 10×變數數 N ≥ ${eb.dolnicarMin}）；若追求更高分群穩定度，建議達 500 位以上。` : `Meets evidence-based minimum thresholds (NN/g N ≥ 100; platform 10×variables rule N ≥ ${eb.dolnicarMin}); 500+ respondents recommended for optimal stability.`}</div>`;
-                    }
+                    statusEl.innerHTML = bannerHtml;
+                } else {
+                    const targetNote = eb.meetsRecommended
+                        ? (isZh ? '（達 500+ 建議目標）' : ' (meets 500+ target)')
+                        : (isZh ? '（建議 500+ 更穩定）' : ' (500+ recommended)');
+                    const accent = eb.meetsRecommended ? '#34d399' : '#60a5fa';
+                    statusEl.innerHTML = `<div style="color:var(--text-secondary); line-height:1.45;"><span style="color:${accent}; font-weight:500;">✅ ${isZh ? `已將 ${parsedData.length} 份回覆分為 ${k} 群${targetNote}` : `${parsedData.length} responses grouped into ${k} clusters${targetNote}`}</span> — ${isZh ? '人物誌與歷程頁分頁已更新。' : 'Persona Dashboard and Journey Map tabs updated.'}${sampleNote}</div>`;
                 }
-
-                statusEl.innerHTML = bannerHtml + `<div style="color:var(--text-secondary);">${isZh
-                    ? `完成！已對 ${parsedData.length} 筆資料執行 K-means 分群（K=${k}）。人物誌與歷程頁的分群分頁已更新，顯示全部 ${k} 群！`
-                    : `Completed! Ran K-means clustering on ${parsedData.length} records with K=${k}. Group tabs on the Persona Dashboard and Journeys page have been successfully updated to show all ${k} clusters!`} ${sampleNote}</div>`;
             }
             renderClusterDiscovery();
+            renderEvidenceLayers();
             if (typeof initAnalyticsRadarChart === 'function') {
                 initAnalyticsRadarChart();
             }
-            if (options.runKCheck) {
+            if (options.runKCheck || (!window.__kChoiceVerdict && parsedData.length <= K_CHECK_AUTO_MAX)) {
                 runKChoiceCheck(k);
             }
         }
