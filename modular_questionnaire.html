@@ -1253,6 +1253,30 @@
         #measure-coverage-panel textarea#mc-ar-phrases { min-height: 180px; resize: vertical; line-height: 1.5; }
         #measure-coverage-panel textarea { width: 100%; box-sizing: border-box; margin-top: 6px; background: var(--bg-input); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.14); border-radius: 4px; font-size: var(--fs-small); padding: 5px 8px; font-family: inherit; min-height: 34px; resize: vertical; }
 
+        /* Ensure dropdown arrows always appear on iOS Safari & mobile browsers */
+        select {
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+            background-repeat: no-repeat !important;
+            background-position: right 10px center !important;
+            background-size: 12px 12px !important;
+            padding-right: 30px !important;
+        }
+
+        /* Custom Preset Dropdown (supports inline × delete icon per custom template) */
+        .preset-dd-wrap { position: relative; display: inline-block; min-width: 260px; }
+        .preset-dd-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 12px; height: 36px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: var(--bg-input); color: #f8fafc; font-size: var(--fs-body); font-family: inherit; cursor: pointer; text-align: left; }
+        .preset-dd-btn:hover { border-color: rgba(245,197,24,0.5); }
+        .preset-dd-menu { display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; min-width: 280px; max-height: 320px; overflow-y: auto; background: #161b26; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,0.6); z-index: 10020; padding: 4px; }
+        .preset-dd-menu.open { display: block; }
+        .preset-dd-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 6px; color: #e2e8f0; font-size: var(--fs-small); cursor: pointer; }
+        .preset-dd-item:hover { background: rgba(255,255,255,0.07); }
+        .preset-dd-item.active { background: rgba(245,197,24,0.14); color: var(--gold); font-weight: 600; }
+        .preset-dd-del { background: transparent; border: none; color: #94a3b8; font-size: 15px; line-height: 1; padding: 2px 6px; border-radius: 4px; cursor: pointer; flex-shrink: 0; }
+        .preset-dd-del:hover { color: #f87171; background: rgba(239,68,68,0.15); }
+        @media (max-width: 900px) { .preset-dd-wrap { width: 100%; } }
+
         /* Simple Mode (default): hide internal measurement roles & developer config until Advanced is toggled on */
         body.simple-mode #measure-coverage-panel,
         body.simple-mode #completion-panel,
@@ -1463,14 +1487,20 @@
             <!-- Preset Row -->
             <div class="preset-row" style="flex-wrap: wrap; gap: 10px;">
                 <span class="preset-label" id="lbl-preset">Load Preset:</span>
-                <select class="preset-select" id="preset-selector" onchange="onPresetChange(this.value)">
-                    <option value="agent" selected>👤 Insurance Sales Agent</option>
-                    <option value="policyholder">🛡️ Policyholder Service Journey</option>
-                    <option value="patient">🏥 Patient Care Journey</option>
-                    <option value="quickstart">⚡ Quick Start (Minimal)</option>
-                    <option value="new_blank">+ Create a New Schema</option>
-                </select>
-                <button type="button" id="btn-delete-schema" class="btn btn-ghost" onclick="deleteCustomSchema()" style="display: none; padding: 6px 12px; font-size: var(--fs-body); height: 36px; border-color: rgba(239,68,68,0.45); color: #f87171; cursor: pointer;" title="Delete this custom schema">Delete</button>
+                <div class="preset-dd-wrap" id="preset-dd-wrap">
+                    <select class="preset-select" id="preset-selector" onchange="onPresetChange(this.value)" style="display:none;">
+                        <option value="agent" selected>👤 Insurance Sales Agent</option>
+                        <option value="policyholder">🛡️ Policyholder Service Journey</option>
+                        <option value="patient">🏥 Patient Care Journey</option>
+                        <option value="quickstart">⚡ Quick Start (Minimal)</option>
+                        <option value="new_blank">+ Create a New Schema</option>
+                    </select>
+                    <button type="button" class="preset-dd-btn" id="preset-dd-btn" onclick="togglePresetDropdown(event)" aria-haspopup="listbox" aria-expanded="false">
+                        <span id="preset-dd-label" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">👤 Insurance Sales Agent</span>
+                        <span style="color:#94a3b8; font-size:12px; flex-shrink:0;">▾</span>
+                    </button>
+                    <div class="preset-dd-menu" id="preset-dd-menu" role="listbox"></div>
+                </div>
                 <button type="button" class="btn btn-ghost" onclick="resetToDefaultSchema()" style="padding: 6px 14px; font-size: var(--fs-body); height: 36px; border-color: rgba(255,255,255,0.2); color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px;" title="Reset this preset to default">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                     <span id="txt-btn-reset-top">Reset to Default</span>
@@ -1490,7 +1520,7 @@
                 <div id="schema-id-wrap">
                     <div class="meta-label" id="lbl-schema-id">SCHEMA IDENTIFIER</div>
                     <div style="display:flex; gap:8px; align-items:center;">
-                        <input type="text" class="meta-input" id="schema-id-input" value="agent" readonly style="color: var(--gold); font-weight: 700; cursor: not-allowed; flex:1;">
+                        <input type="text" class="meta-input" id="schema-id-input" value="agent" readonly onkeydown="if(event.key==='Enter'){event.preventDefault(); confirmSchemaIdEdit();}" style="color: var(--gold); font-weight: 700; cursor: not-allowed; flex:1;">
                         <button type="button" id="btn-make-schema-copy" class="btn btn-ghost" onclick="makeSchemaCopy()" style="padding: 8px 12px; font-size: var(--fs-small); white-space: nowrap; border-color: rgba(245,197,24,0.45); color: var(--gold); cursor: pointer;">Make a Copy</button>
                     </div>
                 </div>
@@ -2242,6 +2272,36 @@
             html += `<option value="quickstart" ${selectedId === 'quickstart' ? 'selected' : ''}>${isZh ? '⚡ 快速開始（精簡版）' : '⚡ Quick Start (Minimal)'}</option>`;
             html += `<option value="new_blank" ${selectedId === 'new_blank' ? 'selected' : ''}>${isZh ? '+ 建立新問卷架構' : '+ Create a New Schema'}</option>`;
             sel.innerHTML = html;
+
+            // Sync custom dropdown menu with inline × delete buttons for custom schemas
+            const menu = document.getElementById('preset-dd-menu');
+            const lbl = document.getElementById('preset-dd-label');
+            if (menu) {
+                const items = [
+                    { id: 'agent', text: isZh ? '👤 保險業務員銷售歷程' : '👤 Insurance Sales Agent', custom: false },
+                    { id: 'policyholder', text: isZh ? '🛡️ 保戶服務歷程' : '🛡️ Policyholder Service Journey', custom: false },
+                    { id: 'patient', text: isZh ? '🏥 病患就醫照護歷程' : '🏥 Patient Care Journey', custom: false }
+                ];
+                Object.keys(customSchemas).forEach(k => {
+                    if (!['quickstart', 'agent', 'policyholder', 'patient', 'new_blank', 'custom_new'].includes(k)) {
+                        const cs = customSchemas[k];
+                        const cName = isZh ? (cs.nameZh || cs.name || k) : (cs.name || k);
+                        items.push({ id: k, text: `${cs.icon || '📋'} ${cName}`, custom: true });
+                    }
+                });
+                items.push({ id: 'quickstart', text: isZh ? '⚡ 快速開始（精簡版）' : '⚡ Quick Start (Minimal)', custom: false });
+                items.push({ id: 'new_blank', text: isZh ? '+ 建立新問卷架構' : '+ Create a New Schema', custom: false });
+
+                const activeItem = items.find(it => it.id === selectedId) || items[0];
+                if (lbl && activeItem) lbl.textContent = activeItem.text;
+                menu.innerHTML = items.map(it => {
+                    const safeId = escapeHtml(it.id).replace(/'/g, "\\'");
+                    const delBtn = it.custom
+                        ? `<button type="button" class="preset-dd-del" title="${isZh ? '刪除此範本' : 'Delete this template'}" onclick="event.stopPropagation(); deleteCustomSchemaById('${safeId}');">&times;</button>`
+                        : '';
+                    return `<div class="preset-dd-item${it.id === selectedId ? ' active' : ''}" role="option" onclick="selectPresetDropdown('${safeId}')"><span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(it.text)}</span>${delBtn}</div>`;
+                }).join('');
+            }
         }
 
         function loadSchema(schemaId) {
@@ -4455,14 +4515,43 @@
             if (focused) { // do not rebuild while the author is typing in the phrase box
                 return;
             }
+            const roleTargets = {
+                F: { el: 'row-q12', fallback: 'sec-card-dimensions', step: 2 },
+                G: { el: 'row-q13', fallback: 'sec-card-dimensions', step: 2 },
+                H: { el: 'row-q14', fallback: 'sec-card-dimensions', step: 2 },
+                A: { el: 'row-q16', fallback: 'sec-card-workContent', step: 2 },
+                B: { el: 'row-q17', fallback: 'sec-card-workContent', step: 2 },
+                C: { el: 'row-q23', fallback: 'sec-card-workContent', step: 2 },
+                D: { el: 'sec-card-stages', fallback: 'sec-card-journey', step: 3 },
+                E: { el: 'sec-card-stages', fallback: 'sec-card-journey', step: 3 }
+            };
+            window.jumpToMeasureRole = function(role) {
+                const t = roleTargets[role];
+                if (!t) return;
+                if (typeof setDesignerStep === 'function') setDesignerStep(t.step);
+                const el = document.getElementById(t.el) || document.getElementById(t.fallback);
+                if (!el) return;
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const prevOutline = el.style.outline;
+                el.style.outline = '2px solid var(--gold)';
+                el.style.outlineOffset = '4px';
+                setTimeout(() => { el.style.outline = prevOutline || ''; el.style.outlineOffset = ''; }, 1800);
+            };
             grid.innerHTML = Object.keys(MEASURE_DEFS).map(m => {
                 const def = MEASURE_DEFS[m];
                 const c = cov.measures[m];
-                const roles = c.roles.map(r => '<div class="mc-role ' + (r.present ? '' : 'missing') + '">' + (r.present ? '✓ ' : '✗ ') + roleLabel[r.role] + '</div>').join('');
+                const missColor = c.status === 'partial' ? '#fde047' : '#f87171';
+                const statusTag = c.status === 'full'
+                    ? `<div style="margin-bottom:6px;"><span class="mc-status full">${statusText.full}</span></div>`
+                    : `<div style="margin-bottom:6px;"><span class="mc-status ${c.status}">${statusText[c.status]}</span></div>`;
+                const roles = c.roles.map(r => {
+                    if (r.present) return `<div class="mc-role">✓ ${roleLabel[r.role]}</div>`;
+                    return `<div class="mc-role missing"><a href="#" onclick="event.preventDefault(); jumpToMeasureRole('${r.role}');" style="color:${missColor}; text-decoration:underline; text-underline-offset:2px; cursor:pointer;" title="${isZh ? '點擊前往編輯此題目' : 'Click to jump to this question'}">✗ ${roleLabel[r.role]} &rarr;</a></div>`;
+                }).join('');
                 const warns = cov.warnings.filter(w => def.roles.indexOf(w.role) >= 0).map(w => '<div class="mc-warn">⚠ ' + (isZh ? w.textZh : w.text) + '</div>').join('');
                 const none = c.status === 'none' ? '<div class="mc-warn">' + (m === 'SUP' ? (isZh ? '此指標將改以各階段評分的平均計算。' : 'SUP will be calculated from the average of the stage ratings instead.') : isZh ? '此指標在儀表板上會顯示「未測量」，並且不納入分群。' : 'This measure will show "Not measured" on the dashboard and is left out of clustering.') + '</div>' : '';
                 const arBox = m === 'AR' ? '<div class="mc-purpose" style="margin-top:8px;">' + (isZh ? '此領域額外的放棄／重工用語（以逗號分隔，選填）：' : 'Extra rework or giving-up phrases for this domain (comma separated, optional):') + '</div><textarea id="mc-ar-phrases" placeholder="' + (isZh ? '例如：轉接客服, 改去現場' : 'e.g. transferred to the call centre, went in person') + '">' + escapeHtml(keepPhrases) + '</textarea>' : '';
-                return '<div class="mc-card"><div class="mc-name"><span>' + (isZh ? def.nameZh : def.name) + ' (' + (def.abbr || m) + ')</span>' + (c.status === 'full' ? '' : '<span class="mc-status ' + c.status + '">' + statusText[c.status] + '</span>') + '</div>' +
+                return '<div class="mc-card">' + statusTag + '<div class="mc-name"><span>' + (isZh ? def.nameZh : def.name) + ' (' + (def.abbr || m) + ')</span></div>' +
                     '<div class="mc-purpose">' + (isZh ? def.purposeZh : def.purpose) + '</div>' + roles + warns + none + arBox + '</div>';
             }).join('');
             const ta = document.getElementById('mc-ar-phrases');
@@ -4581,11 +4670,33 @@
         }
         window.syncSchemaIdEditable = syncSchemaIdEditable;
 
-        function deleteCustomSchema() {
-            const id = (activeSchema && activeSchema.id) || currentSchemaId;
+        function togglePresetDropdown(e) {
+            if (e) e.stopPropagation();
+            const menu = document.getElementById('preset-dd-menu');
+            const btn = document.getElementById('preset-dd-btn');
+            if (!menu) return;
+            const open = !menu.classList.contains('open');
+            menu.classList.toggle('open', open);
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        window.togglePresetDropdown = togglePresetDropdown;
+
+        function selectPresetDropdown(id) {
+            const menu = document.getElementById('preset-dd-menu');
+            const btn = document.getElementById('preset-dd-btn');
+            if (menu) menu.classList.remove('open');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+            const sel = document.getElementById('preset-selector');
+            if (sel) sel.value = id;
+            onPresetChange(id);
+            if (typeof updatePresetSelectorOptions === 'function') updatePresetSelectorOptions(id);
+        }
+        window.selectPresetDropdown = selectPresetDropdown;
+
+        function deleteCustomSchemaById(id) {
             if (!id || ['agent', 'policyholder', 'patient', 'quickstart', 'new_blank', 'custom_new'].includes(id)) return;
             const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
-            if (!window.confirm(isZh ? `確定要刪除自訂架構「${id}」嗎？此操作無法復原。` : `Delete custom schema "${id}"? This cannot be undone.`)) return;
+            if (!window.confirm(isZh ? `確定要刪除自訂範本「${id}」嗎？此操作無法復原。` : `Delete custom template "${id}"? This cannot be undone.`)) return;
             try {
                 const customSchemas = JSON.parse(localStorage.getItem('portal_custom_schemas') || '{}');
                 delete customSchemas[id];
@@ -4599,33 +4710,54 @@
             } catch (e) {
                 console.warn('Error deleting custom schema:', e);
             }
-            currentSchemaId = 'agent';
-            loadSchema('agent');
-            syncSchemaIdEditable('agent');
-            if (typeof updatePresetSelectorOptions === 'function') updatePresetSelectorOptions('agent');
+            const nextId = (currentSchemaId === id) ? 'agent' : currentSchemaId;
+            if (currentSchemaId === id) {
+                currentSchemaId = 'agent';
+                loadSchema('agent');
+                syncSchemaIdEditable('agent');
+            }
+            if (typeof updatePresetSelectorOptions === 'function') updatePresetSelectorOptions(nextId);
+        }
+        window.deleteCustomSchemaById = deleteCustomSchemaById;
+
+        document.addEventListener('click', e => {
+            const wrap = document.getElementById('preset-dd-wrap');
+            const menu = document.getElementById('preset-dd-menu');
+            if (menu && wrap && !wrap.contains(e.target)) {
+                menu.classList.remove('open');
+                const btn = document.getElementById('preset-dd-btn');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        function deleteCustomSchema() {
+            deleteCustomSchemaById((activeSchema && activeSchema.id) || currentSchemaId);
         }
         window.deleteCustomSchema = deleteCustomSchema;
 
         function makeSchemaCopy() {
-            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
-            const nameInput = document.getElementById('schema-name-input');
             const idInput = document.getElementById('schema-id-input');
-            const curName = (nameInput ? nameInput.value.trim() : '') || (isZh ? '自訂問卷架構' : 'Custom Questionnaire');
-            const newName = curName + (isZh ? '（副本）' : ' (Copy)');
-            const baseId = ((idInput ? idInput.value.trim() : '') || 'custom_schema').replace(/_copy(_\d+)?$/, '');
-            const newId = baseId + '_copy';
-
-            // Do NOT write to localStorage yet — only unlock the fields; Save / Apply Schema will persist it.
-            if (nameInput) nameInput.value = newName;
-            if (idInput) {
-                idInput.value = newId;
-                idInput.readOnly = false;
-                idInput.style.cursor = 'text';
-                idInput.style.borderColor = 'rgba(245,197,24,0.45)';
-                idInput.focus();
-                idInput.select();
-            }
+            if (!idInput) return;
+            // Keep existing code name so if the user doesn't change it, Save/Apply replaces the original.
+            // Unlock the field and place a blinking cursor at the end so the user knows they can type.
+            idInput.readOnly = false;
+            idInput.style.cursor = 'text';
+            idInput.style.borderColor = 'var(--gold)';
+            idInput.style.boxShadow = '0 0 0 2px rgba(245,197,24,0.25)';
+            idInput.focus();
+            const len = idInput.value.length;
+            try { idInput.setSelectionRange(len, len); } catch (e) {}
         }
+
+        function confirmSchemaIdEdit() {
+            const idInput = document.getElementById('schema-id-input');
+            if (!idInput) return;
+            const cleaned = idInput.value.trim().replace(/\s+/g, '_');
+            if (cleaned) idInput.value = cleaned;
+            idInput.style.boxShadow = '';
+            idInput.blur();
+        }
+        window.confirmSchemaIdEdit = confirmSchemaIdEdit;
         window.makeSchemaCopy = makeSchemaCopy;
 
         function syncDesignerWizardLabels() {
@@ -4655,6 +4787,7 @@
             currentSchemaId = schemaParam;
             loadSchema(schemaParam);
             syncSchemaIdEditable(currentSchemaId);
+            if (typeof updatePresetSelectorOptions === 'function') updatePresetSelectorOptions(currentSchemaId);
             toggleDesignerAdvanced(false);
             setDesignerStep(1);
             adjustAllQuestionTextareaHeights();
