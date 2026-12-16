@@ -1470,6 +1470,7 @@
                     <option value="quickstart">⚡ Quick Start (Minimal)</option>
                     <option value="new_blank">+ Create a New Schema</option>
                 </select>
+                <button type="button" id="btn-delete-schema" class="btn btn-ghost" onclick="deleteCustomSchema()" style="display: none; padding: 6px 12px; font-size: var(--fs-body); height: 36px; border-color: rgba(239,68,68,0.45); color: #f87171; cursor: pointer;" title="Delete this custom schema">Delete</button>
                 <button type="button" class="btn btn-ghost" onclick="resetToDefaultSchema()" style="padding: 6px 14px; font-size: var(--fs-body); height: 36px; border-color: rgba(255,255,255,0.2); color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px;" title="Reset this preset to default">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                     <span id="txt-btn-reset-top">Reset to Default</span>
@@ -1488,7 +1489,10 @@
                 </div>
                 <div id="schema-id-wrap">
                     <div class="meta-label" id="lbl-schema-id">SCHEMA IDENTIFIER</div>
-                    <input type="text" class="meta-input" id="schema-id-input" value="agent" readonly style="color: var(--gold); font-weight: 700; cursor: not-allowed;">
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <input type="text" class="meta-input" id="schema-id-input" value="agent" readonly style="color: var(--gold); font-weight: 700; cursor: not-allowed; flex:1;">
+                        <button type="button" id="btn-make-schema-copy" class="btn btn-ghost" onclick="makeSchemaCopy()" style="padding: 8px 12px; font-size: var(--fs-small); white-space: nowrap; border-color: rgba(245,197,24,0.45); color: var(--gold); cursor: pointer;">Make a Copy</button>
+                    </div>
                 </div>
             </div>
 
@@ -2049,6 +2053,7 @@
             } else {
                 loadSchema(presetId);
             }
+            if (typeof syncSchemaIdEditable === 'function') syncSchemaIdEditable(presetId);
         }
 
         function initBlankSchema() {
@@ -4563,10 +4568,72 @@
         }
         window.setDesignerStep = setDesignerStep;
 
+        function syncSchemaIdEditable(id) {
+            const idInput = document.getElementById('schema-id-input');
+            const delBtn = document.getElementById('btn-delete-schema');
+            const builtIn = ['agent', 'policyholder', 'patient', 'quickstart', 'new_blank', 'custom_new'].includes(id);
+            if (idInput) {
+                idInput.readOnly = builtIn;
+                idInput.style.cursor = builtIn ? 'not-allowed' : 'text';
+                idInput.style.borderColor = builtIn ? '' : 'rgba(245,197,24,0.45)';
+            }
+            if (delBtn) delBtn.style.display = builtIn ? 'none' : 'inline-flex';
+        }
+        window.syncSchemaIdEditable = syncSchemaIdEditable;
+
+        function deleteCustomSchema() {
+            const id = (activeSchema && activeSchema.id) || currentSchemaId;
+            if (!id || ['agent', 'policyholder', 'patient', 'quickstart', 'new_blank', 'custom_new'].includes(id)) return;
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            if (!window.confirm(isZh ? `確定要刪除自訂架構「${id}」嗎？此操作無法復原。` : `Delete custom schema "${id}"? This cannot be undone.`)) return;
+            try {
+                const customSchemas = JSON.parse(localStorage.getItem('portal_custom_schemas') || '{}');
+                delete customSchemas[id];
+                localStorage.setItem('portal_custom_schemas', JSON.stringify(customSchemas));
+                localStorage.removeItem(`custom_journey_schema_${id}`);
+                const activeSaved = localStorage.getItem('active_journey_schema');
+                if (activeSaved) {
+                    const parsed = JSON.parse(activeSaved);
+                    if (parsed && parsed.id === id) localStorage.removeItem('active_journey_schema');
+                }
+            } catch (e) {
+                console.warn('Error deleting custom schema:', e);
+            }
+            currentSchemaId = 'agent';
+            loadSchema('agent');
+            syncSchemaIdEditable('agent');
+            if (typeof updatePresetSelectorOptions === 'function') updatePresetSelectorOptions('agent');
+        }
+        window.deleteCustomSchema = deleteCustomSchema;
+
+        function makeSchemaCopy() {
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            const nameInput = document.getElementById('schema-name-input');
+            const idInput = document.getElementById('schema-id-input');
+            const curName = (nameInput ? nameInput.value.trim() : '') || (isZh ? '自訂問卷架構' : 'Custom Questionnaire');
+            const newName = curName + (isZh ? '（副本）' : ' (Copy)');
+            const baseId = ((idInput ? idInput.value.trim() : '') || 'custom_schema').replace(/_copy(_\d+)?$/, '');
+            const newId = baseId + '_copy';
+
+            // Do NOT write to localStorage yet — only unlock the fields; Save / Apply Schema will persist it.
+            if (nameInput) nameInput.value = newName;
+            if (idInput) {
+                idInput.value = newId;
+                idInput.readOnly = false;
+                idInput.style.cursor = 'text';
+                idInput.style.borderColor = 'rgba(245,197,24,0.45)';
+                idInput.focus();
+                idInput.select();
+            }
+        }
+        window.makeSchemaCopy = makeSchemaCopy;
+
         function syncDesignerWizardLabels() {
             const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
             const setTxt = (id, en, zh) => { const e = document.getElementById(id); if (e) e.textContent = isZh ? zh : en; };
             setTxt('lbl-designer-advanced', 'Advanced Settings', '進階設定');
+            setTxt('btn-make-schema-copy', 'Make a Copy', '建立副本');
+            setTxt('btn-delete-schema', 'Delete', '刪除');
             setTxt('tab-step-1', '1. About Your Users', '1. 受訪者背景');
             setTxt('tab-step-2', '2. Rating Scales & Needs', '2. 體驗評分與需求');
             setTxt('tab-step-3', '3. Journey Stages', '3. 使用旅程階段');
@@ -4587,6 +4654,7 @@
             const schemaParam = params.get('schema') || 'agent';
             currentSchemaId = schemaParam;
             loadSchema(schemaParam);
+            syncSchemaIdEditable(currentSchemaId);
             toggleDesignerAdvanced(false);
             setDesignerStep(1);
             adjustAllQuestionTextareaHeights();
