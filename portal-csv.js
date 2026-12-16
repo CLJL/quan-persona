@@ -1494,23 +1494,23 @@
 
                 const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
                 const isRestore = !!(opts && opts.restore);
-                if (!isRestore) saveUploadedCsv(data, userMapping);
-                let successMsg;
-                if (isRestore) {
-                    successMsg = isZh ? `已載入您上次儲存的問卷資料（${list.length} 筆）。` : `Loaded your saved survey data (${list.length} responses).`;
-                } else if (window.__evidenceBasedBlocked) {
-                    successMsg = isZh
-                        ? `✓ 成功解析並匯入 ${list.length} 筆問卷數據。因樣本數未達最低門檻（至少 100 位有效受訪者），系統預設進入單一整體分析。如為前導測試或介面雛形，可點擊分頁上的徽章開啟探索模式。`
-                        : `✓ Successfully imported ${list.length} survey responses. The sample is below the minimum gate (at least 100 valid respondents), so the dataset defaults to single-cohort analysis. For pilot or prototyping use, click the badge to enable Exploratory Mode.`;
-                } else {
-                    successMsg = isZh
-                        ? `✓ 成功解析並匯入 ${list.length} 筆問卷數據，AI 客群分群與歷程地圖已即時更新！`
-                        : `✓ Successfully parsed and imported ${list.length} survey responses, AI clusters & journeys updated!`;
-                }
-                if (typeof showPlatformNotification === 'function') {
-                    showPlatformNotification(successMsg, true);
-                } else {
-                    alert(successMsg);
+                if (!isRestore) {
+                    saveUploadedCsv(data, userMapping);
+                    let successMsg;
+                    if (window.__evidenceBasedBlocked) {
+                        successMsg = isZh
+                            ? `✓ 成功解析並匯入 ${list.length} 筆問卷數據。因樣本數未達最低門檻（至少 100 位有效受訪者），系統預設進入單一整體分析。如為前導測試或介面雛形，可點擊分頁上的徽章開啟探索模式。`
+                            : `✓ Successfully imported ${list.length} survey responses. The sample is below the minimum gate (at least 100 valid respondents), so the dataset defaults to single-cohort analysis. For pilot or prototyping use, click the badge to enable Exploratory Mode.`;
+                    } else {
+                        successMsg = isZh
+                            ? `✓ 成功解析並匯入 ${list.length} 筆問卷數據，AI 客群分群與歷程地圖已即時更新！`
+                            : `✓ Successfully parsed and imported ${list.length} survey responses, AI clusters & journeys updated!`;
+                    }
+                    if (typeof showPlatformNotification === 'function') {
+                        showPlatformNotification(successMsg, true);
+                    } else {
+                        alert(successMsg);
+                    }
                 }
             } else {
                 const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');

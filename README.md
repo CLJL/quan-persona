@@ -99,13 +99,12 @@ Raw Survey Responses (CSV)
 
    This threshold is a preliminary data adequacy safeguard, not a guarantee of statistical validity: reliability also depends on data quality, cluster separation, cluster size, stability and behavioural interpretability. Datasets below 100 valid respondents default to single-cohort analysis (`All Respondents`), preventing unsupported behavioural segmentation while preserving descriptive insights. For pilot studies, methodological experimentation and UI prototyping, researchers can explicitly enable **Exploratory Mode**, which permits clustering below 100 (subject to technical execution requirements). Every view then shows an advisory that the segmentation has not been validated.
 
-   The gate is the first of **three layers of research assurance**, shown together in the *Analytics & DB* cluster panel. Passing Layer 1 does not imply passing Layers 2 and 3:
+   The gate is paired with a **two-question research quality check** right above the radar chart in *Analytics & DB*:
 
-   | Layer | Research question | What the platform checks |
+   | Check | Research question | What the platform verifies |
    | :--- | :--- | :--- |
-   | **1 · Data adequacy** (before clustering) | Do we have enough data to attempt segmentation? | $N \ge \max(100, 10d)$ over **valid** respondents (answered ≥ 80% of usable features) and $d$ = features **actually used** (a feature answered by < 50% of respondents, or with no variation, is excluded and reported; missing answers filled with defaults do not count as data). |
-   | **2 · Cluster quality** (during clustering) | Does the data contain meaningful and stable groupings? | K diagnostics (silhouette ≥ 0.25 for separation; resampling stability ARI ≥ 0.6), minimum cluster population (larger of 10 respondents or 5% of clustered respondents, flagged ⚠️ on the tab), and outlier share (warning above 25% set aside by DBSCAN). |
-   | **3 · Persona validation** (after clustering) | Do these groupings represent meaningful user behaviours? | A per-persona researcher checklist on the Persona Dashboard: behaviourally interpretable, triangulated with qualitative research, relevant and actionable. Personas stay *unvalidated* until all three are confirmed (✓ on the tab). Stored in the browser only. |
+   | **1 · Data readiness** (before clustering) | Enough survey responses? | $N \ge 100$ **valid** respondents (answered ≥ 80% of usable features; 500+ recommended). Features answered by < 50% of respondents, or with no variation, are excluded automatically. |
+   | **2 · Group quality** (during clustering) | Clear & repeatable groups? | K diagnostics (silhouette ≥ 0.25 for separation; resampling stability ARI ≥ 0.6), minimum cluster population (larger of 10 respondents or 5% of clustered respondents, flagged ⚠️ on the tab), and outlier share (warning above 25% set aside by DBSCAN). |
 
    The silhouette, ARI, cluster-size and completeness cut-offs are the platform's own working rules (`QUALITY` in `portal-clustering.js`), not published standards.
 
@@ -121,7 +120,7 @@ No Node.js, Python, or local web server is required.
 4. Click the **Tutorial** button in the navigation rail for an interactive guided tour.
 
 ### Exploring Data & Fieldwork Templates
-- **Explore Pre-loaded Datasets**: Use the top-bar domain dropdown to instantly explore 2,500 synthetic agent responses or policyholder profiles.
+- **Explore Pre-loaded Datasets**: Use the top-bar domain dropdown to instantly explore 600 synthetic agent responses or policyholder profiles.
 - **Download Questionnaire Templates**: Click the **Download Questionnaire Template** icon in the top toolbar to generate a ready-to-field, printable survey form matching your active schema in English or Traditional Chinese.
 - **Upload Custom Survey CSV**:
   1. Open the **CSV Column Guide** to review required headers or download the pre-formatted CSV template.

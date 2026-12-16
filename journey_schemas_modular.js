@@ -2332,6 +2332,114 @@ const JOURNEY_SCHEMAS = {
                 `
             }
         }
+    },
+    quickstart: {
+        id: 'quickstart',
+        name: 'Quick Start User Persona & Journey Survey',
+        nameZh: '快速開始：使用者人物誌與旅程問卷',
+        targetAudience: 'Product & Service Users',
+        targetAudienceZh: '產品與服務使用者',
+        icon: '⚡',
+        badge: 'Quick Start (Minimal)',
+        badgeZh: '快速開始（精簡版）',
+        sectionsConfig: {
+            demographics: true,
+            tags: true,
+            dimensions: true,
+            workContent: false,
+            journey: true
+        },
+        sectionTitles: {
+            demographics: 'About You',
+            demographicsZh: '基本資料',
+            tags: 'How You Describe Yourself',
+            tagsZh: '自我風格標籤',
+            dimensions: 'Experience Ratings',
+            dimensionsZh: '體驗評分',
+            workContent: 'Daily Habits & Needs',
+            workContentZh: '日常習慣與需求',
+            journey: 'User Journey Stages',
+            journeyZh: '使用旅程階段'
+        },
+        intro: 'Thank you for taking 5 minutes to share your experience. Your answers help our team understand different user groups and improve the most important moments of your journey.',
+        introZh: '感謝您撥冗 5 分鐘分享使用體驗。您的回覆將協助團隊了解不同使用者族群，並優先改善旅程中最關鍵的環節。',
+        demographics: [
+            {
+                key: 'Age',
+                label: 'What is your age range?',
+                labelZh: '請問您的年齡區間？',
+                type: 'single',
+                options: 'Under 25, 26–35, 36–45, 46–55, 56 or above',
+                optionsZh: '25 歲以下, 26–35 歲, 36–45 歲, 46–55 歲, 56 歲以上'
+            },
+            {
+                key: 'Position',
+                label: 'Which best describes your role or user type?',
+                labelZh: '以下何者最符合您的角色或身分？',
+                type: 'single',
+                options: 'New User, Regular User, Power User, Team Lead / Manager, Other',
+                optionsZh: '新使用者, 一般使用者, 進階使用者, 團隊主管, 其他'
+            },
+            {
+                key: 'Experience',
+                label: 'How often do you use this product or service?',
+                labelZh: '您使用本產品或服務的頻率為何？',
+                type: 'single',
+                options: 'Daily, Several times a week, Weekly, Monthly, First time',
+                optionsZh: '每天, 每週數次, 每週一次, 每月一次, 首次使用'
+            }
+        ],
+        selfImageTags: [
+            'Self-Starter', 'Detail-Oriented', 'Time-Pressed', 'Needs Guidance', 'Mobile-First', 'Relationship-Driven'
+        ],
+        selfImageTagsZh: [
+            '自主探索型', '注重細節型', '講求效率型', '需要引導型', '行動優先型', '重視互動型'
+        ],
+        metrics: [
+            { key: 'Skill_Ease', label: 'Ease of Use', labelZh: '操作易用性', scaleType: '1-5', category: 'system_efficiency', sourceQuestion: '14' },
+            { key: 'Skill_Speed', label: 'Speed & Reliability', labelZh: '速度與穩定度', scaleType: '1-5', category: 'system_efficiency', sourceQuestion: '14' },
+            { key: 'Skill_Clarity', label: 'Information Clarity', labelZh: '資訊清楚程度', scaleType: '1-5', category: 'knowledge', sourceQuestion: '14' },
+            { key: 'Skill_Support', label: 'Support Quality', labelZh: '支援與協助品質', scaleType: '1-5', category: 'service', sourceQuestion: '14' },
+            { key: 'Skill_Value', label: 'Overall Satisfaction', labelZh: '整體滿意度', scaleType: '1-5', category: 'overall', sourceQuestion: '14' }
+        ],
+        officialSystems: ['Web Portal', 'Mobile App', 'Help Centre'],
+        stages: [
+            {
+                id: 1, key: 'Discovery', title: 'Stage 1: Discovery & Onboarding', titleZh: '階段 1：初次接觸與上手',
+                locations: ['Website', 'Mobile App', 'In-Person'], locationsZh: ['官方網站', '手機 App', '實體管道'],
+                tools: ['Web Portal', 'Mobile App', 'Colleague / Friend'], toolsZh: ['網頁平台', '手機 App', '同事／親友協助'],
+                painPoints: ['Hard to find information', 'Too many sign-up steps', 'Unclear instructions'],
+                painPointsZh: ['找不到所需資訊', '註冊或登入步驟繁瑣', '說明不夠清楚']
+            },
+            {
+                id: 2, key: 'CoreTask', title: 'Stage 2: Core Task', titleZh: '階段 2：核心任務執行',
+                locations: ['Office', 'Home', 'On the go'], locationsZh: ['辦公室', '家中', '外出途中'],
+                tools: ['Web Portal', 'Mobile App', 'Spreadsheet / Notes'], toolsZh: ['網頁平台', '手機 App', '個人筆記／試算表'],
+                painPoints: ['Slow system response', 'Duplicate data entry', 'Switching between tools'],
+                painPointsZh: ['系統反應緩慢', '重複輸入相同資料', '需在多個工具間切換']
+            },
+            {
+                id: 3, key: 'Support', title: 'Stage 3: Support & Issue Resolution', titleZh: '階段 3：尋求協助與排除問題',
+                locations: ['Online Chat', 'Phone', 'Email'], locationsZh: ['線上客服', '電話', '電子郵件'],
+                tools: ['Help Centre', 'Customer Support', 'Colleague / Manager'], toolsZh: ['說明中心', '客服人員', '同事／主管'],
+                painPoints: ['Long waiting time', 'Hard to track status', 'Had to repeat my issue'],
+                painPointsZh: ['等待時間過長', '無法追蹤處理進度', '需重複說明問題']
+            },
+            {
+                id: 4, key: 'FollowUp', title: 'Stage 4: Follow-Up & Ongoing Use', titleZh: '階段 4：後續追蹤與持續使用',
+                locations: ['Email / Notification', 'Mobile App', 'Web Portal'], locationsZh: ['推播／Email', '手機 App', '網頁平台'],
+                tools: ['Mobile App', 'Web Portal', 'Calendar'], toolsZh: ['手機 App', '網頁平台', '個人行事曆'],
+                painPoints: ['Missed notifications', 'Hard to find past records', 'No significant pain'],
+                painPointsZh: ['容易漏掉重要通知', '歷史紀錄不易查找', '無特別痛點']
+            }
+        ],
+        archetypes: {
+            c0: { name: 'Cluster 1', nameZh: '客群畫像 1' },
+            c1: { name: 'Cluster 2', nameZh: '客群畫像 2' },
+            c2: { name: 'Cluster 3', nameZh: '客群畫像 3' },
+            c3: { name: 'Cluster 4', nameZh: '客群畫像 4' },
+            c4: { name: 'Cluster 5', nameZh: '客群畫像 5' }
+        }
     }
 };
 

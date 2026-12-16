@@ -1253,6 +1253,26 @@
         #measure-coverage-panel textarea#mc-ar-phrases { min-height: 180px; resize: vertical; line-height: 1.5; }
         #measure-coverage-panel textarea { width: 100%; box-sizing: border-box; margin-top: 6px; background: var(--bg-input); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.14); border-radius: 4px; font-size: var(--fs-small); padding: 5px 8px; font-family: inherit; min-height: 34px; resize: vertical; }
 
+        /* Simple Mode (default): hide internal measurement roles & developer config until Advanced is toggled on */
+        body.simple-mode #measure-coverage-panel,
+        body.simple-mode #completion-panel,
+        body.simple-mode .measure-note,
+        body.simple-mode .opt-kind-select,
+        body.simple-mode .opt-person-label,
+        body.simple-mode #schema-id-wrap { display: none !important; }
+        body.simple-mode .meta-grid { grid-template-columns: 1fr !important; }
+
+        /* 3-step Wizard Tabs */
+        #designer-step-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px 0; padding: 6px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
+        .designer-step-btn { flex: 1 1 150px; padding: 9px 14px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-weight: 600; font-size: var(--fs-small); cursor: pointer; transition: all 0.18s ease; text-align: center; }
+        .designer-step-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
+        .designer-step-btn.active { background: rgba(245,197,24,0.14); color: var(--gold); border-color: rgba(245,197,24,0.45); }
+        .designer-step-btn.step-all { flex: 0 0 auto; color: #64748b; }
+        .section-card.step-hidden { display: none !important; }
+        #designer-step-footer { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 24px 0; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
+        .adv-toggle-label { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: #cbd5e1; cursor: pointer; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.03); user-select: none; }
+        .adv-toggle-label input { accent-color: var(--gold); cursor: pointer; }
+
         /* Sub-questions are removed: every question is a numbered stand-alone question */
         [id$="-btn-add-subq"], .btn-add-subq, .btn-add-demo-subq, .subq-wrapper, .demo-subq-wrapper, .sub-q-wrapper, .subq-module1-card, [id$="-subq-box"] { display: none !important; }
 
@@ -1441,18 +1461,23 @@
             </p>
 
             <!-- Preset Row -->
-            <div class="preset-row">
+            <div class="preset-row" style="flex-wrap: wrap; gap: 10px;">
                 <span class="preset-label" id="lbl-preset">Load Preset:</span>
                 <select class="preset-select" id="preset-selector" onchange="onPresetChange(this.value)">
-                    <option value="agent">👤 Insurance Sales Agent</option>
+                    <option value="agent" selected>👤 Insurance Sales Agent</option>
                     <option value="policyholder">🛡️ Policyholder Service Journey</option>
                     <option value="patient">🏥 Patient Care Journey</option>
+                    <option value="quickstart">⚡ Quick Start (Minimal)</option>
                     <option value="new_blank">+ Create a New Schema</option>
                 </select>
-                <button type="button" class="btn btn-ghost" onclick="resetToDefaultSchema()" style="padding: 6px 14px; font-size: var(--fs-body); height: 36px; margin-left: 10px; border-color: rgba(255,255,255,0.2); color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px;" title="Reset this preset to default">
+                <button type="button" class="btn btn-ghost" onclick="resetToDefaultSchema()" style="padding: 6px 14px; font-size: var(--fs-body); height: 36px; border-color: rgba(255,255,255,0.2); color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px;" title="Reset this preset to default">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                     <span id="txt-btn-reset-top">Reset to Default</span>
                 </button>
+                <label class="adv-toggle-label" title="Show SUP / TU / AR / PR measurement roles and schema ID">
+                    <input type="checkbox" id="chk-designer-advanced" onchange="toggleDesignerAdvanced(this.checked)">
+                    <span id="lbl-designer-advanced">Advanced Settings</span>
+                </label>
             </div>
 
             <!-- Metadata Row -->
@@ -1461,7 +1486,7 @@
                     <div class="meta-label" id="lbl-q-name">QUESTIONNAIRE NAME</div>
                     <input type="text" class="meta-input" id="schema-name-input" value="Agent Persona & Sales Journey Questionnaire">
                 </div>
-                <div>
+                <div id="schema-id-wrap">
                     <div class="meta-label" id="lbl-schema-id">SCHEMA IDENTIFIER</div>
                     <input type="text" class="meta-input" id="schema-id-input" value="agent" readonly style="color: var(--gold); font-weight: 700; cursor: not-allowed;">
                 </div>
@@ -1494,6 +1519,14 @@
             <div id="completion-panel">
                 <div class="cp-title"><span id="cp-title-text">Completion checklist</span><span class="cp-count" id="cp-count"></span></div>
                 <div id="cp-body"></div>
+            </div>
+
+            <!-- 3-Step Wizard Navigation -->
+            <div id="designer-step-tabs" role="tablist">
+                <button type="button" class="designer-step-btn active" data-step="1" onclick="setDesignerStep(1)" id="tab-step-1">1. About Your Users</button>
+                <button type="button" class="designer-step-btn" data-step="2" onclick="setDesignerStep(2)" id="tab-step-2">2. Rating Scales &amp; Needs</button>
+                <button type="button" class="designer-step-btn" data-step="3" onclick="setDesignerStep(3)" id="tab-step-3">3. Journey Stages</button>
+                <button type="button" class="designer-step-btn step-all" data-step="all" onclick="setDesignerStep('all')" id="tab-step-all">All Sections</button>
             </div>
 
             <!-- SECTION 1: PART I. SECTION TITLE: (demographic questions) -->
@@ -2193,7 +2226,7 @@
             `;
 
             Object.keys(customSchemas).forEach(k => {
-                if (!['agent', 'policyholder', 'patient', 'new_blank', 'custom_new'].includes(k)) {
+                if (!['quickstart', 'agent', 'policyholder', 'patient', 'new_blank', 'custom_new'].includes(k)) {
                     const cs = customSchemas[k];
                     const cName = isZh ? (cs.nameZh || cs.name || k) : (cs.name || k);
                     const cIcon = cs.icon || '📋';
@@ -2201,6 +2234,7 @@
                 }
             });
 
+            html += `<option value="quickstart" ${selectedId === 'quickstart' ? 'selected' : ''}>${isZh ? '⚡ 快速開始（精簡版）' : '⚡ Quick Start (Minimal)'}</option>`;
             html += `<option value="new_blank" ${selectedId === 'new_blank' ? 'selected' : ''}>${isZh ? '+ 建立新問卷架構' : '+ Create a New Schema'}</option>`;
             sel.innerHTML = html;
         }
@@ -4498,6 +4532,48 @@
         })
             .observe(document.body, { childList: true, subtree: true });
 
+        // ==================== SIMPLE / ADVANCED MODE & 3-STEP WIZARD ====================
+        const DESIGNER_STEP_MAP = {
+            1: ['sec-card-demographics', 'sec-card-tags'],
+            2: ['sec-card-dimensions', 'sec-card-workContent'],
+            3: ['sec-card-journey', 'sec-card-stages']
+        };
+        let __designerStep = 1;
+
+        function toggleDesignerAdvanced(showAdvanced) {
+            document.body.classList.toggle('simple-mode', !showAdvanced);
+            const chk = document.getElementById('chk-designer-advanced');
+            if (chk) chk.checked = !!showAdvanced;
+        }
+        window.toggleDesignerAdvanced = toggleDesignerAdvanced;
+
+        function setDesignerStep(step) {
+            __designerStep = step;
+            const allCards = ['sec-card-demographics', 'sec-card-tags', 'sec-card-dimensions', 'sec-card-workContent', 'sec-card-journey', 'sec-card-stages'];
+            const visible = (step === 'all') ? allCards : (DESIGNER_STEP_MAP[step] || allCards);
+            allCards.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('step-hidden', !visible.includes(id));
+            });
+            document.querySelectorAll('#designer-step-tabs .designer-step-btn').forEach(btn => {
+                btn.classList.toggle('active', String(btn.getAttribute('data-step')) === String(step));
+            });
+            syncDesignerWizardLabels();
+            if (typeof adjustAllQuestionTextareaHeights === 'function') adjustAllQuestionTextareaHeights();
+        }
+        window.setDesignerStep = setDesignerStep;
+
+        function syncDesignerWizardLabels() {
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            const setTxt = (id, en, zh) => { const e = document.getElementById(id); if (e) e.textContent = isZh ? zh : en; };
+            setTxt('lbl-designer-advanced', 'Advanced Settings', '進階設定');
+            setTxt('tab-step-1', '1. About Your Users', '1. 受訪者背景');
+            setTxt('tab-step-2', '2. Rating Scales & Needs', '2. 體驗評分與需求');
+            setTxt('tab-step-3', '3. Journey Stages', '3. 使用旅程階段');
+            setTxt('tab-step-all', 'All Sections', '全部顯示');
+        }
+        window.syncDesignerWizardLabels = syncDesignerWizardLabels;
+
         window.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
             const langParam = params.get('lang') || localStorage.getItem('portal_lang');
@@ -4511,6 +4587,8 @@
             const schemaParam = params.get('schema') || 'agent';
             currentSchemaId = schemaParam;
             loadSchema(schemaParam);
+            toggleDesignerAdvanced(false);
+            setDesignerStep(1);
             adjustAllQuestionTextareaHeights();
 
             const btnCancel = document.getElementById('btn-pinned-cancel');
@@ -4535,7 +4613,7 @@
    anything still unfinished (empty text, missing options, leftover starter text) before Apply. */
 (function () {
     const T = (en, zh) => (currentLang === 'zh' ? zh : en);
-    const PRESET_IDS = ['agent', 'policyholder', 'patient'];
+    const PRESET_IDS = ['agent', 'policyholder', 'patient', 'quickstart'];
     function isCustomSchema() {
         if (currentSchemaId === 'new_blank') return true;
         const id = (activeSchema && activeSchema.id) || currentSchemaId;
@@ -4620,8 +4698,6 @@
         </ol>
         <div class="wg-actions">
             <button type="button" class="btn-pill btn-pill-cyan" onclick="toggleSectionGuides()" id="wg-btn-sections"></button>
-            ${custom ? `<button type="button" class="btn-pill" onclick="insertStarterWording()">＋ ${T('Insert starter wording', '填入範例用字')}</button>
-            <span class="wg-hint">${T('Fills only empty question texts with neutral wording you can then edit.', '只會在空白題目填入中性的範例用字，填入後可再修改。')}</span>` : ''}
         </div>`;
     }
 
