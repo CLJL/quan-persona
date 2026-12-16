@@ -3059,6 +3059,31 @@
 #lang-gate.is-loading .lang-gate-btn { opacity: 0.55; cursor: progress; }
 
 .about-wrap a.about-link,
+/* Mobile Demographic Profile header: Row 1 = Title + Toggle, Row 2 = Sample Size */
+@media (max-width: 768px) {
+    .demo-header-row {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px 10px !important;
+    }
+    .demo-header-title {
+        order: 1 !important;
+        white-space: nowrap !important;
+    }
+    .demo-header-toggle {
+        order: 2 !important;
+        margin-left: auto !important;
+    }
+    .demo-header-sample {
+        order: 3 !important;
+        flex: 1 0 100% !important;
+        margin-left: 0 !important;
+        text-align: left !important;
+    }
+}
+
 /* Ensure dropdown arrows always appear on iOS Safari & mobile browsers */
 select {
     -webkit-appearance: none;

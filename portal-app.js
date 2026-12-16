@@ -6378,15 +6378,13 @@ window.activeSection = activeSection;
             }
 
             const headerHTML = `
-                <div onclick="toggleDemographicsCollapse()" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; cursor:pointer; user-select:none; gap:6px 12px;">
-                    <h3 style="margin:0; font-size:var(--fs-body); font-weight:600; color:var(--text-primary); display:flex; align-items:center; gap:6px; white-space:nowrap; flex-shrink:0;">
+                <div class="demo-header-row" onclick="toggleDemographicsCollapse()" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; cursor:pointer; user-select:none; gap:6px 12px;">
+                    <h3 class="demo-header-title" style="margin:0; font-size:var(--fs-body); font-weight:600; color:var(--text-primary); display:flex; align-items:center; gap:6px; white-space:nowrap; flex-shrink:0;">
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--colour-${activePersona}, var(--accent-yellow, #e5a93c)); flex-shrink:0;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
                         ${t('demographicProfile')}
                     </h3>
-                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1 1 200px; min-width:0;">
-                        <span style="font-size:var(--fs-caption); color:var(--text-muted); line-height:1.4; margin-left:auto;">${sampleSizeLabel}</span>
-                        <span class="demographics-toggle-icon" id="demographics-toggle-icon" style="font-size:var(--fs-caption); font-weight:600; color:var(--colour-${activePersona}, var(--accent-yellow, #e5a93c)); padding:3px 10px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); border-radius:6px; transition:all 0.2s; white-space:nowrap; flex-shrink:0; cursor:pointer;">${demographicsCollapsed ? t('expand') : t('collapse')}</span>
-                    </div>
+                    <span class="demo-header-sample" style="font-size:var(--fs-caption); color:var(--text-muted); line-height:1.4; margin-left:auto;">${sampleSizeLabel}</span>
+                    <span class="demographics-toggle-icon demo-header-toggle" id="demographics-toggle-icon" style="font-size:var(--fs-caption); font-weight:600; color:var(--colour-${activePersona}, var(--accent-yellow, #e5a93c)); padding:3px 10px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.15); border-radius:6px; transition:all 0.2s; white-space:nowrap; flex-shrink:0; cursor:pointer;">${demographicsCollapsed ? t('expand') : t('collapse')}</span>
                 </div>
             `;
 
