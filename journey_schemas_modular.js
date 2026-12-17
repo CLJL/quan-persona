@@ -2805,8 +2805,8 @@ const MEASURE_DEFS = {
     WP: {
         abbr: 'TU',
         name: 'Touchpoint Use', nameZh: '接觸點使用度',
-        purpose: 'Shows which touchpoints respondents use to reach their goal (people, physical objects, digital tools and physical channels) and why they use them. For experience and efficiency impact see SUP; for pain points see AR. Leave its questions out and the portal marks it "not measured".',
-        purposeZh: '呈現受訪者在達成目標的過程中，使用各類接觸點的情況（人員、實體物件、數位工具及實體管道皆可）以及使用原因。使用體驗與對效率的影響請見 SUP，痛點請見 AR。若未納入相關題目，系統將標示為「未測量」。',
+        purpose: 'Shows which touchpoints respondents use to reach their goal (people, physical objects, digital tools and physical channels) and why they use them. For experience and efficiency impact see SUP; for pain points see AR. If you leave its questions out, this score is simply skipped.',
+        purposeZh: '呈現受訪者在達成目標的過程中，使用各類接觸點的情況（人員、實體物件、數位工具及實體管道皆可）以及使用原因。使用體驗與對效率的影響請見 SUP，痛點請見 AR。若未納入相關題目，系統會略過此項分數。',
         roles: ['A', 'B', 'C']
     },
     AR: {
@@ -2826,12 +2826,12 @@ const MEASURE_DEFS = {
 const MEASURE_ROLE_DEFS = {
     F: {
         measure: 'SUP', slot: 'q12', name: 'Overall feeling', nameZh: '整體感受',
-        asks: 'Overall, how do you feel about the way you currently get things done? (1-5 rating)',
-        asksZh: '整體而言，您對目前完成工作的方式感覺如何？（1–5 分）',
-        counts: 'The 1–5 rating is directly calculated as an input score for SUP (Overall Support).',
-        countsZh: '受訪者所選的 1–5 分評分，直接作為整體支援度（SUP）的計算數值。',
-        notCounts: 'Any free-text remarks or comments (only the numeric 1–5 rating is calculated into the overall score).',
-        notCountsZh: '自由填寫的文字備註或意見（指標僅採計 1–5 分的數值評分，質性文字不納入計算）。'
+        asks: 'Overall, how do you feel about the way you currently get things done? (5-level emoji scale 😩–😄 or 1–5 rating)',
+        asksZh: '整體而言，您對目前完成工作的方式感覺如何？（5 級表情符號 😩–😄，或 1–5 分評分）',
+        counts: 'Each emoji maps directly to a 1–5 score (😩 = 1 up to 😄 = 5) and counts toward SUP.',
+        countsZh: '5 個表情符號會直接對應為 1–5 分（😩＝1 分至 😄＝5 分），計入系統效用感知（SUP）指標。',
+        notCounts: 'Any free-text remarks or comments (only the selected emoji / 1–5 rating is scored).',
+        notCountsZh: '自由填寫的文字備註或意見（僅採計所選的表情符號／1–5 分數值，質性文字不納入計算）。'
     },
     G: {
         measure: 'SUP', slot: 'q13', name: 'Impact of tools', nameZh: '工具的影響',
@@ -2844,10 +2844,10 @@ const MEASURE_ROLE_DEFS = {
     },
     H: {
         measure: 'SUP', slot: 'q14', name: 'Ratings matrix', nameZh: '評分矩陣',
-        asks: 'How do you rate the tools or systems on each item of the matrix? (1-5 or 0-100 scale)',
-        asksZh: '您如何評價這些工具或系統的各個項目？（1–5 分或 0–100 分）',
-        counts: 'Each matrix dimension is converted to a 1–5 score; their average contributes to the SUP metric.',
-        countsZh: '矩陣中各項目的評分會換算為 1–5 分，並以其平均值計入 SUP 指標。',
+        asks: 'How do you rate the tools or systems on each item of the matrix? (1–5 scale)',
+        asksZh: '您如何評價這些工具或系統的各個項目？（1–5 分）',
+        counts: 'The 1–5 ratings across all items in this matrix are averaged into the SUP score.',
+        countsZh: '此矩陣中各項目的 1–5 分評分，會以平均值計入系統效用感知（SUP）指標。',
         notCounts: 'Unrated matrix rows or standalone questions outside this rating table (only items evaluated within this matrix card are averaged).',
         notCountsZh: '略過未填寫的項目，或本評分矩陣以外的其他題目（僅計算此矩陣內項目的平均分）。'
     },

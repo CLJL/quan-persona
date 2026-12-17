@@ -1286,12 +1286,17 @@
         body.simple-mode #schema-id-wrap { display: none !important; }
         body.simple-mode .meta-grid { grid-template-columns: 1fr !important; }
 
-        /* 3-step Wizard Tabs */
-        #designer-step-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px 0; padding: 6px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); }
+        /* 3-step Wizard Tabs (sticky right below the pinned top action bar) */
+        #designer-step-tabs { position: sticky; top: calc(58px + env(safe-area-inset-top, 0px)); z-index: 900; display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px 0; padding: 6px; border-radius: 10px; background: rgba(14, 18, 28, 0.96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 6px 18px rgba(0,0,0,0.45); }
         .designer-step-btn { flex: 1 1 150px; padding: 9px 14px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #94a3b8; font-weight: 600; font-size: var(--fs-small); cursor: pointer; transition: all 0.18s ease; text-align: center; }
         .designer-step-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
         .designer-step-btn.active { background: rgba(245,197,24,0.14); color: var(--gold); border-color: rgba(245,197,24,0.45); }
         .designer-step-btn.step-all { flex: 0 0 auto; color: #64748b; }
+        @media (max-width: 768px) {
+            #designer-step-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 6px; padding: 4px; margin: 10px 0 12px 0; scrollbar-width: none; }
+            #designer-step-tabs::-webkit-scrollbar { display: none; }
+            .designer-step-btn { flex: 0 0 auto; white-space: nowrap; padding: 6px 10px; font-size: 12px; min-height: 32px; }
+        }
         .section-card.step-hidden { display: none !important; }
         #designer-step-footer { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 24px 0; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); }
         .adv-toggle-label { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-small); color: #cbd5e1; cursor: pointer; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.03); user-select: none; }
@@ -1404,7 +1409,7 @@
 
         /* readability for filling in data: everything the author types or picks aligns with portal design system */
         input[type="text"], textarea, select, .choice-input, .matrix-item-input, .q-type-select, .opt-kind-select,
-        .q-prompt-textarea, .q-prompt-textarea.q-prompt-2lines, .percent-select, .meta-input { font-size: var(--fs-body) !important; }
+        .q-prompt-textarea, .q-prompt-textarea.q-prompt-2lines, .percent-select, .meta-input { font-size: var(--fs-body) !important; touch-action: manipulation; }
         .sec-title-input { font-size: var(--fs-title) !important; font-weight: 700 !important; }
         .stage-title-input { font-size: var(--fs-subtitle) !important; font-weight: 700 !important; }
         .action-title-input { font-size: var(--fs-body) !important; font-weight: 600 !important; }
@@ -2533,7 +2538,7 @@
                             <select class="q-type-select" id="${qId}-type" onchange="onModule1TypeChange('${qId}', this.value)">
                                 <option value="single" ${typeVal === 'single' ? 'selected' : ''}>${isZh ? '單選 (Single Choice)' : 'Single Choice'}</option>
                                 <option value="multiple" ${typeVal === 'multiple' ? 'selected' : ''}>${isZh ? '多選 (Multiple Choice)' : 'Multiple Choice'}</option>
-                                <option value="text" ${typeVal === 'text' ? 'selected' : ''}>${isZh ? '文字填空 (Open Write-In (_____))' : 'Open Write-In (_____)'}</option>
+                                ${Number(qNum) === 13 ? '' : `<option value="text" ${typeVal === 'text' ? 'selected' : ''}>${isZh ? '文字填空 (Open Write-In (_____))' : 'Open Write-In (_____)'}</option>`}
                             </select>
                             <button type="button" class="btn-del-item" onclick="this.closest('.q-card-row').remove()" title="${isZh ? '刪除題目' : 'Delete Question'}">&times;</button>
                         </div>
@@ -2984,7 +2989,7 @@
                 }
 
                 const placeholderActName = isZh ? `行動 ${String.fromCharCode(65 + aIdx)}：請輸入行動名稱` : `Action ${String.fromCharCode(65 + aIdx)}: Enter action name`;
-                const locHtml = renderSubdimChips(locations, defLocations, isZh ? '地點名稱' : 'Location', isZh);
+                const locHtml = renderSubdimChips(locations, defLocations, isZh ? '接觸點名稱' : 'Touchpoint', isZh);
                 const toolHtml = renderSubdimChips(tools, defTools, isZh ? '工具或人員' : 'Tool or Person', isZh);
                 const ppHtml = renderSubdimChips(painPoints, defPainPoints, isZh ? '痛點描述' : 'Pain Point', isZh);
 
@@ -2997,7 +3002,7 @@
                         </div>
 
                     <div class="subdim-group" style="margin-bottom: 8px;">
-                        <div class="subdim-label" style="font-size: var(--fs-small); font-weight: 700; color: var(--gold); margin-bottom: 4px;">${isZh ? 'a) 執行該行動時的實體／數位地點：' : 'a) Physical/Digital location when executing:'}</div>
+                        <div class="subdim-label" style="font-size: var(--fs-small); font-weight: 700; color: var(--gold); margin-bottom: 4px;">${isZh ? 'a) 執行該行動時的接觸點：' : 'a) Touchpoint when executing:'}</div>
                         ${locHtml}
                     </div>
 
@@ -3069,7 +3074,7 @@
             div.style.cssText = 'display: flex; align-items: flex-start; gap: 10px; width: calc(100% + 48px); margin-right: -48px; margin-bottom: 12px;';
             const actName = isBlankSchema ? '' : (isPolicyholder ? (isZh ? '新保戶服務行動' : 'New Policyholder Action') : (isZh ? '新行動' : 'New Action'));
             const placeholderAct = isZh ? '請輸入行動名稱' : 'Enter action name';
-            const locPlaceholder = isZh ? '地點名稱' : 'Location';
+            const locPlaceholder = isZh ? '接觸點名稱' : 'Touchpoint';
             const toolPlaceholder = isZh ? '工具或人員' : 'Tool or Person';
             const ppPlaceholder = isZh ? '痛點描述' : 'Pain Point';
             const locs = isBlankSchema ? ['', ''] : (isPolicyholder 
@@ -3089,7 +3094,7 @@
                         <button type="button" class="btn-del-item" onclick="this.closest('.action-sub-row').remove()" title="${isZh ? '刪除行動' : 'Delete Action'}">&times;</button>
                     </div>
                     <div class="subdim-group" style="margin-bottom: 8px;">
-                        <div class="subdim-label" style="font-size: var(--fs-small); font-weight: 700; color: var(--gold); margin-bottom: 4px;">${isZh ? 'a) 執行該行動時的實體／數位地點：' : 'a) Physical/Digital location when executing:'}</div>
+                        <div class="subdim-label" style="font-size: var(--fs-small); font-weight: 700; color: var(--gold); margin-bottom: 4px;">${isZh ? 'a) 執行該行動時的接觸點：' : 'a) Touchpoint when executing:'}</div>
                         ${renderSubdimChips(locs, locs, locPlaceholder, isZh)}
                     </div>
                     <div class="subdim-group" style="margin-bottom: 8px;">
@@ -3271,13 +3276,13 @@
             const curSchemaDef = (typeof DEFAULT_JOURNEY_SCHEMAS !== 'undefined' && DEFAULT_JOURNEY_SCHEMAS[activeSchema.id]) || {};
             const q8Prompt = isBlankSchema
                 ? (isZh ? (activeSchema.q8PromptZh || '') : (activeSchema.q8Prompt || ''))
-                : (isZh ? (activeSchema.q8PromptZh || curSchemaDef.q8PromptZh || activeSchema.q17PromptZh || '請從上方選項中，選出「最能代表您」的第 1 個標籤：') : (activeSchema.q8Prompt || curSchemaDef.q8Prompt || activeSchema.q17Prompt || 'Please write down the 1st tag that “best represents you” from the options above.'));
+                : (isZh ? (activeSchema.q8PromptZh || curSchemaDef.q8PromptZh || '請從上方選項中，選出「最能代表您」的第 1 個標籤：') : (activeSchema.q8Prompt || curSchemaDef.q8Prompt || 'Please write down the 1st tag that “best represents you” from the options above.'));
             const q9Prompt = isBlankSchema
                 ? (isZh ? (activeSchema.q9PromptZh || '') : (activeSchema.q9Prompt || ''))
-                : (isZh ? (activeSchema.q9PromptZh || curSchemaDef.q9PromptZh || activeSchema.q18PromptZh || '請選出代表您的第 2 個標籤；不得與第 8 題重複。') : (activeSchema.q9Prompt || curSchemaDef.q9Prompt || activeSchema.q18Prompt || 'Please write down the 2nd tag that represents you; please do not repeat Q8.'));
+                : (isZh ? (activeSchema.q9PromptZh || curSchemaDef.q9PromptZh || '請選出代表您的第 2 個標籤；不得與第 8 題重複。') : (activeSchema.q9Prompt || curSchemaDef.q9Prompt || 'Please write down the 2nd tag that represents you; please do not repeat Q8.'));
             const q10Prompt = isBlankSchema
                 ? (isZh ? (activeSchema.q10PromptZh || '') : (activeSchema.q10Prompt || ''))
-                : (isZh ? (activeSchema.q10PromptZh || curSchemaDef.q10PromptZh || activeSchema.q19PromptZh || '請選出代表您的第 3 個標籤；不得與第 8、9 題重複。') : (activeSchema.q10Prompt || curSchemaDef.q10Prompt || activeSchema.q19Prompt || 'Please write down the 3rd tag that represents you; please do not repeat Q8 and Q9.'));
+                : (isZh ? (activeSchema.q10PromptZh || curSchemaDef.q10PromptZh || '請選出代表您的第 3 個標籤；不得與第 8、9 題重複。') : (activeSchema.q10Prompt || curSchemaDef.q10Prompt || 'Please write down the 3rd tag that represents you; please do not repeat Q8 and Q9.'));
 
             tagsQList.innerHTML += createModule4Card(8, q8Prompt, isZh ? '第 8 題題目（填入代表您的第 1 個標籤）' : 'Question 8 Prompt (1st tag that best represents you)', isZh);
             tagsQList.innerHTML += createModule4Card(9, q9Prompt, isZh ? '第 9 題題目（填入代表您的第 2 個標籤）' : 'Question 9 Prompt (2nd tag that represents you)', isZh);
@@ -4452,7 +4457,12 @@
                 const sel = document.createElement('select');
                 sel.className = 'opt-kind-select';
                 sel.title = isZh ? '此選項屬於哪一種做法？' : 'What kind of method is this option?';
-                const kinds = [['official', isZh ? '指定' : 'Assigned'], ['mixed', isZh ? '混合' : 'Mixed'], ['own', isZh ? '自選' : 'Self-chosen'], ['skip', isZh ? '無規劃' : 'No plan']];
+                const kinds = [
+                    ['official', isZh ? '官方指定（0 分）' : 'Official / Assigned (0)'],
+                    ['mixed', isZh ? '混合做法（0.5 分）' : 'Mixed (0.5)'],
+                    ['own', isZh ? '受訪者自選（1 分）' : 'Self-chosen (1)'],
+                    ['skip', isZh ? '無特別規劃（不計分）' : 'No plan (not scored)']
+                ];
                 kinds.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); });
                 sel.value = q17Kinds[i] || inferMethodKind(inp ? inp.value : '', null);
                 sel.addEventListener('change', scheduleMeasureRefresh);
@@ -4498,20 +4508,20 @@
             try { schema = collectSchemaFromUI(); } catch (e) { return; }
             const cov = getMeasureCoverage(schema);
             const roleLabel = {
-                F: isZh ? '角色 F 整體感受（第 12 題）' : 'Role F Overall feeling (Q12)',
-                G: isZh ? '角色 G 工具的影響（第 13 題）' : 'Role G Impact of tools (Q13)',
-                H: isZh ? '角色 H 評分矩陣（第 14 題）' : 'Role H Ratings matrix (Q14)',
-                A: isZh ? '角色 A 原因（第 16 題）' : 'Role A Reasons (Q16)',
-                B: isZh ? '角色 B 做法（第 17 題）' : 'Role B Methods (Q17)',
-                C: isZh ? '角色 C 使用的接觸點（第 23 題）' : 'Role C Touchpoints used (Q23)',
-                D: isZh ? '角色 D 各階段協助' : 'Role D Help per stage',
-                E: isZh ? '角色 E 各階段痛點' : 'Role E Pain per stage'
+                F: isZh ? '整體感受（第 12 題）' : 'Overall feeling (Q12)',
+                G: isZh ? '工具對效率的影響（第 13 題）' : 'Impact of tools on efficiency (Q13)',
+                H: isZh ? '工具與系統評分（第 14 題）' : 'Tool & system ratings (Q14)',
+                A: isZh ? '使用這些工具的原因（第 16 題）' : 'Reasons for using tools (Q16)',
+                B: isZh ? '日常工作做法（第 17 題）' : 'Everyday work methods (Q17)',
+                C: isZh ? '自選接觸點與工具（第 23 題）' : 'Personal tools & channels (Q23)',
+                D: isZh ? '各旅程階段的協助來源' : 'Who or what helped at each stage',
+                E: isZh ? '各旅程階段遇到的痛點' : 'Pain points at each stage'
             };
-            const statusText = { full: isZh ? '已完整測量' : 'Fully measured', partial: isZh ? '部分測量' : 'Partly measured', none: isZh ? '未測量' : 'Not measured' };
+            const statusText = { full: isZh ? '已完整測量' : 'Fully measured', partial: isZh ? '部分測量' : 'Partly measured', none: isZh ? '未納入計算' : 'Not included' };
             const phrasesVal = (Array.isArray(schema.arDomainPhrases) ? schema.arDomainPhrases : (schema.id === 'agent' ? AR_AGENT_PHRASES : [])).join(', ');
             const existingTa = document.getElementById('mc-ar-phrases');
             const keepPhrases = existingTa ? existingTa.value : phrasesVal;
-            const focused = document.activeElement && document.activeElement.id === 'mc-ar-phrases';
+            const focused = document.activeElement && (document.activeElement.id === 'mc-ar-phrases' || document.activeElement.id === 'mc-target-k');
             if (focused) { // do not rebuild while the author is typing in the phrase box
                 return;
             }
@@ -4549,7 +4559,7 @@
                     return `<div class="mc-role missing"><a href="#" onclick="event.preventDefault(); jumpToMeasureRole('${r.role}');" style="color:${missColor}; text-decoration:underline; text-underline-offset:2px; cursor:pointer;" title="${isZh ? '點擊前往編輯此題目' : 'Click to jump to this question'}">✗ ${roleLabel[r.role]} &rarr;</a></div>`;
                 }).join('');
                 const warns = cov.warnings.filter(w => def.roles.indexOf(w.role) >= 0).map(w => '<div class="mc-warn">⚠ ' + (isZh ? w.textZh : w.text) + '</div>').join('');
-                const none = c.status === 'none' ? '<div class="mc-warn">' + (m === 'SUP' ? (isZh ? '此指標將改以各階段評分的平均計算。' : 'SUP will be calculated from the average of the stage ratings instead.') : isZh ? '此指標在儀表板上會顯示「未測量」，並且不納入分群。' : 'This measure will show "Not measured" on the dashboard and is left out of clustering.') + '</div>' : '';
+                const none = c.status === 'none' ? '<div class="mc-warn">' + (m === 'SUP' ? (isZh ? '此指標將改以各階段評分的平均計算。' : 'SUP will be calculated from the average of the stage ratings instead.') : isZh ? '這不會影響其他分析——儀表板會略過此分數，分群也不會納入此項。若想計算此指標，點擊上方任一缺漏題目即可補填。' : 'This won’t break your analysis — the dashboard simply skips this score and leaves it out of clustering. Click any missing question above if you’d like to include it.') + '</div>' : '';
                 const arBox = m === 'AR' ? '<div class="mc-purpose" style="margin-top:8px;">' + (isZh ? '此領域額外的放棄／重工用語（以逗號分隔，選填）：' : 'Extra rework or giving-up phrases for this domain (comma separated, optional):') + '</div><textarea id="mc-ar-phrases" placeholder="' + (isZh ? '例如：轉接客服, 改去現場' : 'e.g. transferred to the call centre, went in person') + '">' + escapeHtml(keepPhrases) + '</textarea>' : '';
                 return '<div class="mc-card">' + statusTag + '<div class="mc-name"><span>' + (isZh ? def.nameZh : def.name) + ' (' + (def.abbr || m) + ')</span></div>' +
                     '<div class="mc-purpose">' + (isZh ? def.purposeZh : def.purpose) + '</div>' + roles + warns + none + arBox + '</div>';
@@ -4558,8 +4568,8 @@
             if (ta) ta.addEventListener('input', () => { /* collected on save; no re-render while typing */ });
             document.getElementById('mc-title-text').textContent = isZh ? '本問卷會測量什麼（SUP / TU / AR / PR）' : 'What this questionnaire measures (SUP / TU / AR / PR)';
             document.getElementById('mc-sub-text').textContent = isZh
-                ? '每個指標由固定的「題目角色」計算。請依角色撰寫題目與選項；沒有對應題目的指標會顯示「未測量」。'
-                : 'Each measure is computed from fixed question roles. Write questions and options for the roles below; a measure with no matching question shows "Not measured".';
+                ? '每個指標都是由下方對應的問卷題目計算而來。若問卷未包含某指標的題目，系統會標示「未納入計算」並略過該分數，不會影響其他分析。'
+                : 'Each score is calculated from the matching survey questions below. If you leave out a score’s questions, it is marked "Not included" and skipped — the rest of your dashboard still works normally.';
 
             // Live Sample Size Planning Hint (based on active clustering dimensions d and target clusters K)
             const planner = document.getElementById('mc-sample-planner');
@@ -4568,48 +4578,77 @@
                 const nStages = (schema.stages || []).length;
                 const nIndices = ['WP', 'AR', 'PR'].filter(k => cov.measures[k] && cov.measures[k].status !== 'none').length;
                 const dActive = Math.max(1, nMetrics + nStages + nIndices);
-                const existingK = document.getElementById('mc-target-k');
-                const targetK = existingK ? (parseInt(existingK.value, 10) || 5) : (window.__plannerTargetK || 5);
+                const targetK = window.__plannerTargetK || 5;
                 window.__plannerTargetK = targetK;
 
                 const minGate = 100;
                 const clusterComfort = Math.max(minGate, targetK * 25);
                 const kOpts = [2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => `<option value="${k}"${k === targetK ? ' selected' : ''}>${k}</option>`).join('');
 
+                window.onPlannerTargetKChange = function(val) {
+                    const k = parseInt(val, 10) || 5;
+                    window.__plannerTargetK = k;
+                    const comfort = Math.max(100, k * 25);
+                    const zh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+                    const span = document.getElementById('mc-k-comfort');
+                    if (span) {
+                        span.innerHTML = zh
+                            ? `• <strong>依 K=${k} 群規模建議</strong>：<strong style="color:#fde047;">${comfort}+ 位</strong>（預留每群約 25 位與離群值緩衝）`
+                            : `• <strong>Comfortable target for K=${k}</strong>: <strong style="color:#fde047;">${comfort}+ respondents</strong> (~25 per persona + outlier buffer)`;
+                    }
+                };
+
                 planner.innerHTML = isZh
                     ? `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
                             <strong style="color:var(--gold);">📏 建議招募樣本數規劃</strong>
                             <label style="display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-small); color:#cbd5e1;">
                                 預期分群數 (K)：
-                                <select id="mc-target-k" onchange="window.__plannerTargetK=parseInt(this.value,10)||5; renderMeasureCoverage();" style="background:var(--bg-input); color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:4px; padding:2px 6px; font-family:inherit;">${kOpts}</select>
+                                <select id="mc-target-k" onchange="onPlannerTargetKChange(this.value)" style="background:var(--bg-input); color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:4px; padding:4px 30px 4px 8px; font-family:inherit; cursor:pointer;">${kOpts}</select>
                             </label>
                         </div>
                         <div style="color:#94a3b8; font-size:var(--fs-caption); margin-bottom:6px;">目前架構包含 ${dActive} 項分析題目（${nMetrics} 項能力評分 + ${nStages} 個旅程階段評分 + ${nIndices} 項行為指標）。</div>
                         <div style="display:flex; flex-wrap:wrap; gap:10px 18px;">
                             <span>• <strong>最低門檻（NN/g 指引）</strong>：<strong style="color:#60a5fa;">100 位</strong>有效受訪者</span>
-                            <span>• <strong>依 K=${targetK} 群規模建議</strong>：<strong style="color:#fde047;">${clusterComfort}+ 位</strong>（預留每群約 25 位與離群值緩衝）</span>
+                            <span id="mc-k-comfort">• <strong>依 K=${targetK} 群規模建議</strong>：<strong style="color:#fde047;">${clusterComfort}+ 位</strong>（預留每群約 25 位與離群值緩衝）</span>
                             <span>• <strong>理想目標（NN/g 建議）</strong>：<strong style="color:#34d399;">500+ 位</strong></span>
                         </div>`
                     : `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
                             <strong style="color:var(--gold);">📏 Sample Size Planning</strong>
                             <label style="display:inline-flex; align-items:center; gap:6px; font-size:var(--fs-small); color:#cbd5e1;">
                                 Target clusters (K):
-                                <select id="mc-target-k" onchange="window.__plannerTargetK=parseInt(this.value,10)||5; renderMeasureCoverage();" style="background:var(--bg-input); color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:4px; padding:2px 6px; font-family:inherit;">${kOpts}</select>
+                                <select id="mc-target-k" onchange="onPlannerTargetKChange(this.value)" style="background:var(--bg-input); color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:4px; padding:4px 30px 4px 8px; font-family:inherit; cursor:pointer;">${kOpts}</select>
                             </label>
                         </div>
                         <div style="color:#94a3b8; font-size:var(--fs-caption); margin-bottom:6px;">Active survey dimensions: ${dActive} (${nMetrics} skill ratings + ${nStages} journey stage ratings + ${nIndices} behavioural indices).</div>
                         <div style="display:flex; flex-wrap:wrap; gap:10px 18px;">
                             <span>• <strong>Minimum gate (NN/g)</strong>: <strong style="color:#60a5fa;">100 valid respondents</strong></span>
-                            <span>• <strong>Comfortable target for K=${targetK}</strong>: <strong style="color:#fde047;">${clusterComfort}+ respondents</strong> (~25 per persona + outlier buffer)</span>
+                            <span id="mc-k-comfort">• <strong>Comfortable target for K=${targetK}</strong>: <strong style="color:#fde047;">${clusterComfort}+ respondents</strong> (~25 per persona + outlier buffer)</span>
                             <span>• <strong>Recommended (NN/g)</strong>: <strong style="color:#34d399;">500+ respondents</strong></span>
                         </div>`;
             }
         }
 
         let _mrTimer = null;
-        function scheduleMeasureRefresh() {
+        let _mrPending = false;
+        function isEditingFormControl() {
+            const ae = document.activeElement;
+            if (!ae) return false;
+            const tag = ae.tagName;
+            return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+        }
+        function scheduleMeasureRefresh(force) {
+            if (!force && isEditingFormControl()) {
+                _mrPending = true;
+                return;
+            }
+            _mrPending = false;
             clearTimeout(_mrTimer);
-            _mrTimer = setTimeout(() => { decorateMeasureRoles(); renderMeasureCoverage(); if (typeof renderCompletionChecklist === 'function') renderCompletionChecklist(); }, 250);
+            _mrTimer = setTimeout(() => {
+                if (!force && isEditingFormControl()) { _mrPending = true; return; }
+                decorateMeasureRoles();
+                renderMeasureCoverage();
+                if (typeof renderCompletionChecklist === 'function') renderCompletionChecklist();
+            }, 250);
         }
         function toggleMeasurePanel() {
             const b = document.getElementById('mc-body');
@@ -4618,11 +4657,30 @@
             b.style.display = hide ? 'none' : 'block';
             tg.textContent = hide ? '⊞' : '⊟';
         }
-        document.addEventListener('input', e => { if (e.target && e.target.id !== 'mc-ar-phrases') scheduleMeasureRefresh(); });
-        document.addEventListener('click', e => { const pn = document.getElementById('measure-coverage-panel'); if (!(pn && pn.contains(e.target))) scheduleMeasureRefresh(); }, true);
+        document.addEventListener('input', e => {
+            if (e.target && e.target.id !== 'mc-ar-phrases' && e.target.id !== 'mc-target-k') {
+                _mrPending = true;
+            }
+        });
+        document.addEventListener('focusout', e => {
+            if (_mrPending) {
+                setTimeout(() => {
+                    if (!isEditingFormControl() && _mrPending) scheduleMeasureRefresh(true);
+                }, 80);
+            }
+        });
+        document.addEventListener('click', e => {
+            if (e.target && e.target.closest && e.target.closest('input, textarea, select, label')) return;
+            const pn = document.getElementById('measure-coverage-panel');
+            if (!(pn && pn.contains(e.target))) scheduleMeasureRefresh();
+        }, true);
         new MutationObserver(m => {
             const panel = document.getElementById('measure-coverage-panel');
-            if (m.some(x => (x.addedNodes.length || x.removedNodes.length) && !(panel && panel.contains(x.target)))) scheduleMeasureRefresh();
+            const comp = document.getElementById('completion-panel');
+            const relevant = m.some(x => (x.addedNodes.length || x.removedNodes.length)
+                && !(panel && panel.contains(x.target))
+                && !(comp && comp.contains(x.target)));
+            if (relevant) scheduleMeasureRefresh();
         })
             .observe(document.body, { childList: true, subtree: true });
 
@@ -4654,6 +4712,10 @@
             });
             syncDesignerWizardLabels();
             if (typeof adjustAllQuestionTextareaHeights === 'function') adjustAllQuestionTextareaHeights();
+            const tabsEl = document.getElementById('designer-step-tabs');
+            if (tabsEl && window.scrollY > tabsEl.offsetTop - 70) {
+                window.scrollTo({ top: Math.max(0, tabsEl.offsetTop - 72), behavior: 'smooth' });
+            }
         }
         window.setDesignerStep = setDesignerStep;
 
@@ -4846,28 +4908,38 @@
         },
         dimensions: {
             en: `<b>What this part is for:</b> the core of the persona clustering and the SUP / TU scores. Change the wording and options to fit your audience, but keep what each question measures.<ul>
-                <li><b>Q11–Q12:</b> familiarity and overall feeling. Usually only light rewording is needed.</li>
+                <li><b>Q11:</b> familiarity with current tools or systems. Usually only light rewording is needed.</li>
+                <li><b>Q12:</b> overall feeling about their current way of working.</li>
                 <li><b>Q13:</b> list options from <b>most negative to most positive</b>; the order is used for scoring.</li>
-                <li><b>Q14:</b> items about tools or systems; <b>Q15:</b> items about skills or services. Each item becomes a clustering metric, so name one clear thing per item.</li>
-                <li><b>Q16:</b> why people use unofficial channels or workarounds. <b>Q17:</b> how they handle their main recurring task; mark each option as Assigned, Mixed, Self-chosen or No plan.</li>
-                <li><b>Q18:</b> a follow-up to one Q17 option. Name that exact option in the question. <b>Q19:</b> willingness to use a feature you are considering.</li></ul>`,
+                <li><b>Q14:</b> items about tools or systems (each item becomes a clustering metric — name one clear thing per item).</li>
+                <li><b>Q15:</b> items about skills or services (each item becomes a clustering metric — name one clear thing per item).</li>
+                <li><b>Q16:</b> why people use unofficial channels or workarounds.</li>
+                <li><b>Q17:</b> how they handle their main recurring task; mark each option as Assigned, Mixed, Self-chosen or No plan.</li>
+                <li><b>Q18:</b> a follow-up to one Q17 option. Name that exact option in the question.</li>
+                <li><b>Q19:</b> willingness to use a feature you are considering.</li></ul>`,
             zh: `<b>這部分的用途：</b>人物誌分群與 SUP／TU 指標的核心。可依受訪對象調整用字與選項，但請保留每題測量的內容。<ul>
-                <li><b>第 11–12 題：</b>熟悉度與整體感受，通常只需微調用字。</li>
+                <li><b>第 11 題：</b>對目前工具或系統的熟悉度，通常只需微調用字。</li>
+                <li><b>第 12 題：</b>對目前工作方式的整體感受。</li>
                 <li><b>第 13 題：</b>選項請依<b>最負面到最正面</b>排列，計分會用到這個順序。</li>
-                <li><b>第 14 題：</b>工具或系統的評估項目；<b>第 15 題：</b>能力或服務的評估項目。每個項目都會成為分群指標，一個項目只寫一件事。</li>
-                <li><b>第 16 題：</b>使用非官方管道或替代做法的原因。<b>第 17 題：</b>主要重複性工作的處理方式，並為每個選項標記「指定／混合／自選／無規劃」。</li>
-                <li><b>第 18 題：</b>針對第 17 題某個選項的追問，題目中請寫出該選項的完整名稱。<b>第 19 題：</b>對您正在評估的功能的使用意願。</li></ul>`
+                <li><b>第 14 題：</b>工具或系統的評估項目（每個項目都會成為分群指標，一個項目只寫一件事）。</li>
+                <li><b>第 15 題：</b>能力或服務的評估項目（每個項目都會成為分群指標，一個項目只寫一件事）。</li>
+                <li><b>第 16 題：</b>使用非官方管道或替代做法的原因。</li>
+                <li><b>第 17 題：</b>主要重複性工作的處理方式，並為每個選項標記「指定／混合／自選／無規劃」。</li>
+                <li><b>第 18 題：</b>針對第 17 題某個選項的追問，題目中請寫出該選項的完整名稱。</li>
+                <li><b>第 19 題：</b>對您正在評估的功能的使用意願。</li></ul>`
         },
         workContent: {
             en: `<b>What this part is for:</b> the daily task chart, core conflicts, tool use (TU / PR) and core needs.<ul>
                 <li><b>Q20:</b> 6–10 activities that cover a typical week, labelled a), b), c)… and ending with "Other".</li>
                 <li><b>Q21:</b> open text about the gap between what people want and what they get. This is your best source of quotes.</li>
-                <li><b>Q22:</b> official systems or channels. <b>Q23:</b> personal tools, habits or people; tick "Person" for options that are people (they count toward PR).</li>
+                <li><b>Q22:</b> official systems or channels.</li>
+                <li><b>Q23:</b> personal tools, habits or people; tick "Person" for options that are people (they count toward PR).</li>
                 <li><b>Q24:</b> needs, phrased as outcomes where possible ("Know where my request is" rather than "Status page").</li></ul>`,
             zh: `<b>這部分的用途：</b>日常工作佔比圖、核心矛盾、工具使用（TU／PR）與核心需求。<ul>
                 <li><b>第 20 題：</b>列出 6–10 項能涵蓋一般一週工作的活動，依 a)、b)、c)… 編號，最後一項為「其他」。</li>
                 <li><b>第 21 題：</b>開放填答，了解期望與實際之間的落差，是最好的原聲引述來源。</li>
-                <li><b>第 22 題：</b>官方系統或管道。<b>第 23 題：</b>個人工具、習慣或協助的人；選項若是「人」請勾選「人」（計入 PR）。</li>
+                <li><b>第 22 題：</b>官方系統或管道。</li>
+                <li><b>第 23 題：</b>個人工具、習慣或協助的人；選項若是「人」請勾選「人」（計入 PR）。</li>
                 <li><b>第 24 題：</b>需求盡量以結果描述（例如「隨時知道申請進度」，而不是「進度查詢頁」）。</li></ul>`
         },
         journey: {

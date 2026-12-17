@@ -771,17 +771,20 @@
                 q2Body = zh ? '正在比對各群組的區隔與穩定度…' : 'Testing group clarity and repeatability…';
             } else {
                 const fixes = [];
-                if (cq.small.length) fixes.push(zh ? `有部分群組少於 ${cq.minSize} 人，建議減少分群數或再收集更多回覆` : `some groups have fewer than ${cq.minSize} people — try fewer groups or collect more responses`);
+                if (cq.small.length) fixes.push(zh ? (kv.k > 2 ? `有部分群組少於 ${cq.minSize} 人，建議調低分群數` : `有部分群組少於 ${cq.minSize} 人，解讀時請留意代表性`) : (kv.k > 2 ? `some groups have fewer than ${cq.minSize} people — try fewer groups` : `some groups have fewer than ${cq.minSize} people — interpret with caution`));
                 if (cq.outlierShare > QUALITY.outlierMax) fixes.push(zh ? '有較多回覆無法歸入任何一群，建議檢查是否有異常或隨意填答的問卷' : 'many respondents didn\'t fit cleanly into any group — check for unusual or rushed answers');
                 if (kv.weakSep && kv.unstable) {
-                    fixes.push(zh ? (kv.betterK ? `各群的回答較相近，且換一批樣本重算時群組容易變動。建議把滑桿調到 ${kv.betterK} 試試，或精簡相似的重複題目` : '各群的回答較相近，且換一批樣本重算時群組容易變動。建議減少分群數，或精簡相似的重複題目')
-                        : (kv.betterK ? `people's answers blend together and the groups change when re-tested — try moving the slider to ${kv.betterK} for steadier personas, or remove similar/repeated questions` : 'people\'s answers blend together and the groups change when re-tested — try fewer groups or remove similar/repeated questions'));
+                    fixes.push(zh
+                        ? (kv.betterK ? `各群界線較模糊且重算時容易變動，建議把滑桿調到 ${kv.betterK} 比較看看` : (kv.k > 2 ? '各群界線較模糊且重算時容易變動，建議減少分群數比較看看' : '受訪者行為較像連續光譜、界線偏軟，建議搭配質性訪談一起解讀'))
+                        : (kv.betterK ? `groups have soft boundaries and shift when re-tested — try moving the slider to ${kv.betterK} to compare` : (kv.k > 2 ? 'groups have soft boundaries and shift when re-tested — try fewer groups to compare' : 'behaviours form a smooth spectrum rather than sharp groups — pair these findings with qualitative interviews')));
                 } else if (kv.weakSep) {
-                    fixes.push(zh ? (kv.betterK ? `各群的回答較相近、界線不顯著。建議把滑桿調到 ${kv.betterK}，或精簡相似的重複題目讓差異更明顯` : '各群的回答較相近、界線不顯著。建議減少分群數，或精簡相似的重複題目讓差異更明顯')
-                        : (kv.betterK ? `people's answers blend together across groups — try moving the slider to ${kv.betterK}, or remove similar/repeated questions so the differences stand out` : 'people\'s answers blend together across groups — try fewer groups or remove similar/repeated questions so the differences stand out'));
+                    fixes.push(zh
+                        ? (kv.betterK ? `各群界線較柔和（行為偏向連續光譜），建議把滑桿調到 ${kv.betterK} 比較，或搭配質性訪談解讀` : '群組結果可重現，但各群界線較柔和（行為偏向連續光譜），建議將人物誌視為光譜並搭配質性訪談解讀')
+                        : (kv.betterK ? `group boundaries are soft (behaviours form a spectrum) — try moving the slider to ${kv.betterK} to compare, or pair with qualitative interviews` : 'groups are repeatable, though boundaries are soft (behaviours form a spectrum) — treat personas as a spectrum and validate with qualitative interviews'));
                 } else if (kv.unstable) {
-                    fixes.push(zh ? (kv.betterK ? `換一批樣本重算時群組容易變動，建議把滑桿調到 ${kv.betterK} 會更穩定` : '換一批樣本重算時群組容易變動，建議減少分群數或增加樣本數')
-                        : (kv.betterK ? `the groups change depending on which respondents are included — try moving the slider to ${kv.betterK} for steadier personas` : 'the groups change depending on which respondents are included — try fewer groups or collect more responses'));
+                    fixes.push(zh
+                        ? (kv.betterK ? `換一批樣本重算時群組容易變動，建議把滑桿調到 ${kv.betterK} 會更穩定` : (kv.k > 2 ? '換一批樣本重算時群組容易變動，建議減少分群數' : '換一批樣本重算時群組容易變動，解讀時請搭配質性訪談確認'))
+                        : (kv.betterK ? `groups change depending on which respondents are included — try moving the slider to ${kv.betterK} for steadier personas` : (kv.k > 2 ? 'groups change depending on which respondents are included — try fewer groups' : 'groups change depending on which respondents are included — validate with qualitative interviews')));
                 }
                 if (!fixes.length) {
                     q2Badge = badge(true, zh ? '是' : 'Yes');
