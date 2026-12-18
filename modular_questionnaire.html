@@ -2341,56 +2341,14 @@
                 initBlankSchema();
                 return;
             }
+            if (!schemaId) schemaId = 'agent';
             let base = null;
-            if (schemaId === 'agent' || !schemaId) {
-                // Canonical Agent Journey: Always restore the pristine original schema design
-                try {
-                    localStorage.removeItem('custom_journey_schema_agent');
-                    const cjs = localStorage.getItem('custom_journey_schema');
-                    if (cjs) {
-                        const parsed = JSON.parse(cjs);
-                        if (parsed && parsed.id === 'agent') {
-                            localStorage.removeItem('custom_journey_schema');
-                        }
-                    }
-                    const portalCustom = JSON.parse(localStorage.getItem('portal_custom_schemas') || '{}');
-                    if (portalCustom.agent) {
-                        delete portalCustom.agent;
-                        localStorage.setItem('portal_custom_schemas', JSON.stringify(portalCustom));
-                    }
-                    const activeSaved = localStorage.getItem('active_journey_schema');
-                    if (activeSaved) {
-                        const parsed = JSON.parse(activeSaved);
-                        if (parsed && parsed.id === 'agent') {
-                            localStorage.removeItem('active_journey_schema');
-                        }
-                    }
-                } catch(e) {}
-
-                if (typeof DEFAULT_JOURNEY_SCHEMAS !== 'undefined' && DEFAULT_JOURNEY_SCHEMAS.agent) {
-                    base = JSON.parse(JSON.stringify(DEFAULT_JOURNEY_SCHEMAS.agent));
-                } else if (typeof JOURNEY_SCHEMAS !== 'undefined' && JOURNEY_SCHEMAS.agent) {
-                    base = JSON.parse(JSON.stringify(JOURNEY_SCHEMAS.agent));
-                }
-            } else if (schemaId === 'policyholder') {
-                // Canonical Policyholder Service Journey: Always load pristine policyholder schema
+            // Every template (built-in or custom) loads the user's saved version first.
+            // To go back to the factory version of a built-in template, use "Restore Original".
+            {
                 try {
                     const customSchemas = JSON.parse(localStorage.getItem('portal_custom_schemas') || '{}');
-                    if (customSchemas.policyholder && customSchemas.policyholder.stages && customSchemas.policyholder.stages[0]?.actionDetails && customSchemas.policyholder.q14Items) {
-                        base = customSchemas.policyholder;
-                    }
-                } catch(e) {}
-                if (!base) {
-                    if (typeof DEFAULT_JOURNEY_SCHEMAS !== 'undefined' && DEFAULT_JOURNEY_SCHEMAS.policyholder) {
-                        base = JSON.parse(JSON.stringify(DEFAULT_JOURNEY_SCHEMAS.policyholder));
-                    } else if (typeof JOURNEY_SCHEMAS !== 'undefined' && JOURNEY_SCHEMAS.policyholder) {
-                        base = JSON.parse(JSON.stringify(JOURNEY_SCHEMAS.policyholder));
-                    }
-                }
-            } else {
-                try {
-                    const customSchemas = JSON.parse(localStorage.getItem('portal_custom_schemas') || '{}');
-                    if (customSchemas[schemaId]) base = customSchemas[schemaId];
+                    if (customSchemas[schemaId]) base = JSON.parse(JSON.stringify(customSchemas[schemaId]));
                 } catch (e) {}
 
                 if (!base) {
@@ -2415,20 +2373,16 @@
                 }
             }
 
-            if (base && (base.id === 'agent' || schemaId === 'agent' || !schemaId)) {
-                if (typeof DEFAULT_JOURNEY_SCHEMAS !== 'undefined' && DEFAULT_JOURNEY_SCHEMAS.agent) {
-                    if (!base.demographics || base.demographics.length === 0) {
-                        base.demographics = JSON.parse(JSON.stringify(DEFAULT_JOURNEY_SCHEMAS.agent.demographics));
+            // Built-in templates: fill in any structural parts missing from an older saved copy
+            const builtInDef = (typeof DEFAULT_JOURNEY_SCHEMAS !== 'undefined' && base) ? DEFAULT_JOURNEY_SCHEMAS[base.id] : null;
+            if (builtInDef && ['agent', 'policyholder', 'patient'].includes(base.id)) {
+                ['demographics', 'selfImageTags', 'selfImageTagsZh', 'stages', 'metrics', 'q14Items', 'q15Items'].forEach(key => {
+                    if ((!Array.isArray(base[key]) || base[key].length === 0) && Array.isArray(builtInDef[key]) && builtInDef[key].length) {
+                        base[key] = JSON.parse(JSON.stringify(builtInDef[key]));
                     }
-                    if (!base.selfImageTags || base.selfImageTags.length === 0) {
-                        base.selfImageTags = JSON.parse(JSON.stringify(DEFAULT_JOURNEY_SCHEMAS.agent.selfImageTags));
-                    }
-                    if (!base.selfImageTagsZh || base.selfImageTagsZh.length === 0) {
-                        base.selfImageTagsZh = JSON.parse(JSON.stringify(DEFAULT_JOURNEY_SCHEMAS.agent.selfImageTagsZh));
-                    }
-                    if (!base.stages || base.stages.length === 0) {
-                        base.stages = JSON.parse(JSON.stringify(DEFAULT_JOURNEY_SCHEMAS.agent.stages));
-                    }
+                });
+                if (!base.sectionTitles && builtInDef.sectionTitles) {
+                    base.sectionTitles = JSON.parse(JSON.stringify(builtInDef.sectionTitles));
                 }
             }
 
