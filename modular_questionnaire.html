@@ -1421,7 +1421,8 @@
         body { line-height: 1.5; }
         .q-prompt-textarea, .choice-input, .matrix-item-input, .q-type-select { line-height: 1.45; }
         .choice-input, .matrix-item-input { padding-top: 8px; padding-bottom: 8px; }
-        .measure-note, #measure-coverage-panel .mc-purpose, #measure-coverage-panel .mc-role { color: #cbd5e1 !important; line-height: 1.5; }
+        #measure-coverage-panel .mc-purpose, #measure-coverage-panel .mc-role { color: #cbd5e1 !important; line-height: 1.5; }
+        .measure-note { line-height: 1.5; }
         .q-top-row .q-type-select { width: 290px; flex: 0 0 290px; }
         @media (min-width: 901px) {
             #row-q16 .q-top-row .q-type-select, #row-q17 .q-top-row .q-type-select,
@@ -1439,8 +1440,30 @@
         #writing-guide-panel ol li { margin-bottom: 4px; }
         #writing-guide-panel .wg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
         #writing-guide-panel .wg-hint { font-size: var(--fs-caption); color: #94a3b8; }
-        .section-guide { margin: 0 0 12px 34px; padding: 10px 14px; border-left: 3px solid var(--cyan); background: rgba(56,189,248,0.05); border-radius: 0 6px 6px 0; font-size: var(--fs-small); color: #cbd5e1; line-height: 1.6; }
-        .section-guide b { color: #e2e8f0; }
+        /* Read-only instruction notes: no fill, dashed outline, info icon + label,
+           so they never look like editable text fields (inputs = solid border + filled background). */
+        .section-guide, .measure-note {
+            position: relative;
+            background: transparent !important;
+            border: 1px dashed rgba(148,163,184,0.35) !important;
+            border-radius: 8px !important;
+            padding: 26px 14px 10px 14px !important;
+            cursor: default;
+            box-shadow: none !important;
+        }
+        .section-guide { margin: 0 0 12px 34px; font-size: var(--fs-small); color: #94a3b8; line-height: 1.6; }
+        .measure-note { margin: 6px 0 8px 0 !important; color: #94a3b8 !important; }
+        .section-guide::before, .measure-note::before {
+            position: absolute; top: 6px; left: 12px;
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+            color: #7dd3fc; font-style: normal;
+        }
+        .section-guide::before { content: "ⓘ  Guide · read only"; }
+        .measure-note::before { content: "ⓘ  How this is scored · read only"; color: #fcd34d; }
+        html[data-lang="zh"] .section-guide::before { content: "ⓘ  撰寫說明（僅供參考，不可編輯）"; letter-spacing: 0.02em; }
+        html[data-lang="zh"] .measure-note::before { content: "ⓘ  計分說明（僅供參考，不可編輯）"; letter-spacing: 0.02em; }
+        .section-guide b { color: #cbd5e1; }
         .section-guide ul { margin: 4px 0 0 0; padding-left: 18px; }
         .section-guide .sg-example { color: #94a3b8; font-style: italic; }
         body.guide-hidden .section-guide { display: none; }
@@ -1506,9 +1529,9 @@
                     </button>
                     <div class="preset-dd-menu" id="preset-dd-menu" role="listbox"></div>
                 </div>
-                <button type="button" class="btn btn-ghost" onclick="resetToDefaultSchema()" style="padding: 6px 14px; font-size: var(--fs-body); height: 36px; border-color: rgba(255,255,255,0.2); color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px;" title="Reset this preset to default">
+                <button type="button" class="btn btn-ghost" onclick="resetToDefaultSchema()" style="padding: 6px 14px; font-size: var(--fs-body); height: 36px; border-color: rgba(255,255,255,0.2); color: #cbd5e1; display: inline-flex; align-items: center; gap: 6px;" title="Undo your edits to this template only. Other templates are not affected.">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
-                    <span id="txt-btn-reset-top">Reset to Default</span>
+                    <span id="txt-btn-reset-top">Restore Original</span>
                 </button>
                 <label class="adv-toggle-label" title="Show SUP / TU / AR / PR measurement roles and schema ID">
                     <input type="checkbox" id="chk-designer-advanced" onchange="toggleDesignerAdvanced(this.checked)">
@@ -1894,7 +1917,11 @@
             const elBtnReset = document.getElementById('txt-btn-reset');
             if (elBtnReset) elBtnReset.textContent = isZh ? '重設' : 'Reset';
             const elBtnResetTop = document.getElementById('txt-btn-reset-top');
-            if (elBtnResetTop) elBtnResetTop.textContent = isZh ? '重設為預設' : 'Reset to Default';
+            if (elBtnResetTop) {
+                elBtnResetTop.textContent = isZh ? '還原此範本' : 'Restore Original';
+                const resetBtn = elBtnResetTop.closest('button');
+                if (resetBtn) resetBtn.title = isZh ? '只會撤銷您對此範本的修改，其他範本不受影響。' : 'Undo your edits to this template only. Other templates are not affected.';
+            }
             const elBtnResetBottom = document.getElementById('txt-btn-reset-bottom');
             if (elBtnResetBottom) elBtnResetBottom.textContent = isZh ? '恢復預設架構' : 'Restore Default';
             const elBtnSave = document.getElementById('txt-btn-save');
@@ -2413,8 +2440,8 @@
         function resetToDefaultSchema() {
             const isZh = (currentLang === 'zh');
             const confirmMsg = isZh
-                ? '確定要恢復為此問卷的原始預設架構嗎？所有自訂修改將會被清除並恢復原狀。'
-                : 'Are you sure you want to restore the default schema? All custom modifications will be cleared and reset to defaults.';
+                ? '要將此範本還原為原始內容嗎？您對此範本的修改將被清除，其他範本不受影響。'
+                : 'Restore this template to its original content? Your edits to this template will be cleared. Other templates are not affected.';
             if (!confirm(confirmMsg)) return;
 
             try {
