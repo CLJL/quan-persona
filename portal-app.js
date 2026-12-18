@@ -5885,14 +5885,14 @@ window.activeSection = activeSection;
                     const activeSt = localStorage.getItem('active_journey_schema');
                     if (activeSt) {
                         const parsedAct = JSON.parse(activeSt);
-                        if (parsedAct && parsedAct.id === 'agent' && (parsedAct.name?.includes("ABC Insurance Agents") || (parsedAct.metrics && parsedAct.metrics.length > 5))) {
+                        if (parsedAct && parsedAct.id === 'agent' && parsedAct.name?.includes("ABC Insurance Agents")) {
                             localStorage.removeItem('active_journey_schema');
                         }
                     }
                     const agentSt = localStorage.getItem('custom_journey_schema_agent');
                     if (agentSt) {
                         const parsedAg = JSON.parse(agentSt);
-                        if (parsedAg && (parsedAg.name?.includes("ABC Insurance Agents") || (parsedAg.metrics && parsedAg.metrics.length > 5))) {
+                        if (parsedAg && parsedAg.name?.includes("ABC Insurance Agents")) {
                             localStorage.removeItem('custom_journey_schema_agent');
                         }
                     }
@@ -5911,8 +5911,10 @@ window.activeSection = activeSection;
                             // Purge any built-in key that was stored with polluted Chinese in English properties, old name, or outdated modular structure
                             const hasChineseInEnglish = /[\u4e00-\u9fff]/.test(s.name || '') ||
                                 (s.stages && s.stages.some(st => /[\u4e00-\u9fff]/.test(st.title || '')));
-                            const isOutdatedModular = (k === 'agent' && (!s.questions || s.questions.length !== 27 || s.sectionTitles?.dimensions !== 'Agent Background' || !s.q10Prompt || !s.q20Prompt));
-                            const hasSevenMetrics = (k === 'agent' && s.metrics && s.metrics.length > 5);
+                            // Only purge genuinely obsolete saved copies (pre-modular format). User edits such as
+                            // renamed sections, added/removed questions or extra metrics must be kept.
+                            const isOutdatedModular = (k === 'agent' && (!s.q10Prompt || !s.q20Prompt));
+                            const hasSevenMetrics = false;
                             const isOldAgentName = (k === 'agent' && s.name && s.name.includes("ABC Insurance Agents"));
                             if (hasChineseInEnglish || s.name === '保險業務員銷售與數位工作風格' || isOutdatedModular || hasSevenMetrics || isOldAgentName) {
                                 delete parsed[k];
