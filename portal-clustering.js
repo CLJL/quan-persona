@@ -295,42 +295,15 @@
             return { assignments, centroids, inertia };
         }
 
-        // Clustering objective:
-        //   'unconstrained' = pure statistical K-means (minimum within-cluster variance; preserves small natural groups)
-        //   'balanced'      = size-constrained / design-oriented K-means (penalises very small clusters)
-        window.__clusteringObjective = window.__clusteringObjective || 'unconstrained';
-        function getClusteringObjective() {
-            return window.__clusteringObjective === 'balanced' ? 'balanced' : 'unconstrained';
-        }
-        function setClusteringObjective(mode) {
-            window.__clusteringObjective = (mode === 'balanced') ? 'balanced' : 'unconstrained';
-            const sel = document.getElementById('cluster-objective-select');
-            if (sel) sel.value = window.__clusteringObjective;
-            if (typeof runClusterDiscovery === 'function') runClusterDiscovery({ recluster: true, runKCheck: true });
-            if (typeof renderAll === 'function') renderAll();
-        }
-        window.setClusteringObjective = setClusteringObjective;
-
         // Run K-means multiple times from different random starts and keep the lowest-error
         // result, since K-means can converge to a poor local minimum on a single run.
-        function kmeansBestOf(data, k, restarts = 25, objective) {
-            const mode = objective || getClusteringObjective();
+        function kmeansBestOf(data, k, restarts = 25) {
             let best = null;
-            let bestScore = Infinity;
+            let bestInertia = Infinity;
             for (let r = 0; r < restarts; r++) {
                 const result = kmeansRun(data, k);
-                let score = result.inertia;
-                if (mode === 'balanced') {
-                    const counts = new Array(k).fill(0);
-                    result.assignments.forEach(c => counts[c]++);
-                    const minCount = Math.min(...counts);
-                    const minThreshold = Math.min(45, Math.floor(data.length * 0.08));
-                    if (minCount < minThreshold) {
-                        score = result.inertia * (1000.0 * (minThreshold - minCount));
-                    }
-                }
-                if (score < bestScore) {
-                    bestScore = score;
+                if (result.inertia < bestInertia) {
+                    bestInertia = result.inertia;
                     best = result;
                 }
             }
@@ -450,7 +423,6 @@
             return [
                 (sc && sc.id) || '',
                 window.__datasetFingerprint || '',
-                getClusteringObjective(),
                 typeof parsedData !== 'undefined' && parsedData ? parsedData.length : 0
             ];
         }
@@ -496,7 +468,6 @@
             // and stability are directly traceable to what the researcher sees on the dashboard.
             const disp = window.__displayedClusterSolution;
             const useDisplayed = !!(disp && disp.k === chosenK && disp.fingerprint === window.__datasetFingerprint
-                && disp.objective === getClusteringObjective()
                 && Array.isArray(disp.inlierStandardized) && Array.isArray(disp.labels)
                 && disp.inlierStandardized.length === disp.labels.length);
 
@@ -837,8 +808,7 @@
             const sc = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
             const k = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier').length;
             const fp = window.__datasetFingerprint || String((typeof parsedData !== 'undefined' && parsedData) ? parsedData.length : 0);
-            const obj = getClusteringObjective();
-            return [(sc && sc.id) || '', getSchemaVersionHash(), fp, obj, k, profileKey].join('|');
+            return [(sc && sc.id) || '', getSchemaVersionHash(), fp, 'unconstrained', k, profileKey].join('|');
         }
         function readPersonaValidationStore() {
             try { return JSON.parse(localStorage.getItem('qp_persona_validation') || '{}') || {}; } catch (e) { return {}; }
@@ -875,15 +845,6 @@
             const eb = window.__evidenceBasedStatus;
             if (!eb || typeof parsedData === 'undefined' || !parsedData || !parsedData.length) { host.innerHTML = ''; return; }
             const zh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
-            // Sync clustering objective selector labels with current language
-            const objLbl = document.getElementById('cluster-objective-label');
-            const objSel = document.getElementById('cluster-objective-select');
-            if (objLbl) objLbl.textContent = zh ? '分群方式' : 'Mode';
-            if (objSel) {
-                objSel.value = getClusteringObjective();
-                if (objSel.options[0]) objSel.options[0].textContent = zh ? '統計分群（無人數限制）' : 'Statistical (unconstrained)';
-                if (objSel.options[1]) objSel.options[1].textContent = zh ? '均衡人數（設計導向）' : 'Balanced sizes (design)';
-            }
             const ad = eb.adequacy || window.__dataAdequacy || { nTotal: eb.n, nValid: eb.n, incomplete: 0, dEff: eb.dims, dTotal: eb.dims, dropped: [], lowCoverage: [] };
             const blocked = !!window.__evidenceBasedBlocked;
             const explor = !!(window.__allowExploratoryClustering && !eb.passed);
@@ -1041,7 +1002,6 @@
             window.__displayedClusterSolution = null;
             window.__clusterPreprocess = {
                 fingerprint: datasetFp,
-                objective: getClusteringObjective(),
                 validIds: prep.validIds,
                 excludedIds: prep.excludedIds,
                 usableFeatures: prep.usable.map(j => (CLUSTER_FEATURES[j] ? CLUSTER_FEATURES[j].label : `#${j + 1}`)),
@@ -1156,7 +1116,6 @@
             // Record the exact displayed solution so K-check evaluates what the researcher sees
             window.__displayedClusterSolution = {
                 k,
-                objective: getClusteringObjective(),
                 fingerprint: datasetFp,
                 inlierStandardized,
                 labels

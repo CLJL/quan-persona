@@ -76,14 +76,19 @@
     <!-- Externalised Stylesheet -->
     <link rel="stylesheet" href="portal.css?v=20261216a">
 
+    <link rel="alternate" hreflang="en" href="https://quan-persona.netlify.app/">
+    <link rel="alternate" hreflang="zh-Hant" href="https://quan-persona.netlify.app/zh/">
+    <link rel="alternate" hreflang="x-default" href="https://quan-persona.netlify.app/">
     <!-- Early language pre-activation to prevent FOUC / flash of English -->
     <script>
     (function () {
         try {
+            var isZhPath = /^\/zh(\/|$)/i.test(window.location.pathname || '');
             var params = new URLSearchParams(window.location.search);
             var langParam = params.get('lang');
-            var stored = langParam || localStorage.getItem('portal_lang');
+            var stored = isZhPath ? 'zh' : (langParam || localStorage.getItem('portal_lang'));
             var isZh = stored ? (stored === 'zh') : ((navigator.language || '').toLowerCase().indexOf('zh') === 0);
+            if (isZhPath) { try { localStorage.setItem('portal_lang', 'zh'); } catch (e) {} }
             document.documentElement.setAttribute('data-lang', isZh ? 'zh' : 'en');
             document.documentElement.lang = isZh ? 'zh-Hant' : 'en';
             if (isZh) {
@@ -118,7 +123,7 @@
     <!-- Offline Core Libraries & Deferred Application Modules (sample data loads asynchronously on demand) -->
     <script src="chart.min.js" defer></script>
     <script src="journey_schemas_modular.js?v=20261218a" defer></script>
-    <script src="portal-clustering.js?v=20261221a" defer></script>
+    <script src="portal-clustering.js?v=20261228a" defer></script>
     <script src="portal-csv.js?v=20261216a" defer></script>
     <script src="portal-app.js?v=20261221a" defer></script>
     <script src="portal-start.js?v=20261113a" defer></script>
@@ -345,13 +350,6 @@
                                     <span data-i18n="numClusters">Number of Clusters (K)</span>
                                     <input type="range" id="cluster-k-slider" min="2" max="10" value="5" style="accent-color: var(--accent-primary);" oninput="document.getElementById('cluster-k-value').textContent=this.value; runClusterDiscovery({ runKCheck: true });" onchange="runClusterDiscovery({ runKCheck: true });">
                                     <span id="cluster-k-value" style="color:var(--accent-primary); font-weight:700; min-width: 14px; display:inline-block;">5</span>
-                                </label>
-                                <label style="font-size:var(--fs-small); color:var(--text-secondary); display:flex; align-items:center; gap:6px;" title="Statistical mode minimises pure within-cluster variance and keeps small natural groups; Balanced mode penalises very small clusters for design convenience.">
-                                    <span id="cluster-objective-label">Mode</span>
-                                    <select id="cluster-objective-select" onchange="setClusteringObjective(this.value)" style="background:rgba(255,255,255,0.06); color:var(--text-primary); border:1px solid rgba(255,255,255,0.16); border-radius:6px; padding:3px 8px; font-size:var(--fs-small); font-family:inherit; cursor:pointer;">
-                                        <option value="unconstrained" selected>Statistical (unconstrained)</option>
-                                        <option value="balanced">Balanced sizes (design)</option>
-                                    </select>
                                 </label>
                             </div>
                         </div>
@@ -897,6 +895,7 @@
         };
         function guess() {
             try {
+                if (/^\/zh(\/|$)/i.test(location.pathname || '')) return 'zh';
                 var l = new URLSearchParams(location.search).get('lang'); if (l) return /^(zh|mandarin)/i.test(l) ? 'zh' : 'en';
                 var s = localStorage.getItem('portal_lang'); if (s) return s === 'zh' ? 'zh' : 'en';
             } catch (e) {}
@@ -993,7 +992,7 @@
             document.body.style.overflow = '';
 
             // If users close the video window and data is still loading, show loading overlay so users know it's loading
-            var isZh = (window.__pendingLang === 'zh' || (!window.__pendingLang && (localStorage.getItem('portal_lang') === 'zh' || (navigator.language || '').toLowerCase().indexOf('zh') !== -1)));
+            var isZh = (window.__pendingLang === 'zh' || (!window.__pendingLang && (/^\/zh(\/|$)/i.test(window.location.pathname || '') || localStorage.getItem('portal_lang') === 'zh' || (navigator.language || '').toLowerCase().indexOf('zh') !== -1)));
             var isDataLoaded = isZh ? (typeof PRE_LOADED_DATA_ZH !== 'undefined' && PRE_LOADED_DATA_ZH.length > 0)
                                     : (typeof PRE_LOADED_DATA !== 'undefined' && PRE_LOADED_DATA.length > 0);
             if (!isDataLoaded || !window.__platformDataInitialized) {

@@ -4,13 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Change Modular Questionnaire & Measurement Schema Designer | Modular Questionnaire</title>
+    <link rel="alternate" hreflang="en" href="https://quan-persona.netlify.app/modular_questionnaire.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://quan-persona.netlify.app/zh/modular_questionnaire.html">
+    <link rel="alternate" hreflang="x-default" href="https://quan-persona.netlify.app/modular_questionnaire.html">
     <!-- Early language detection to prevent language flash (FOUC) -->
     <script>
     (function () {
         try {
+            var isZhPath = /^\/zh(\/|$)/i.test(window.location.pathname || '');
             var p = new URLSearchParams(window.location.search).get('lang');
-            var s = p || localStorage.getItem('portal_lang');
+            var s = isZhPath ? 'zh' : (p || localStorage.getItem('portal_lang'));
             var z = s ? (s === 'zh') : ((navigator.language || '').toLowerCase().indexOf('zh') === 0);
+            if (isZhPath) { try { localStorage.setItem('portal_lang', 'zh'); } catch (e) {} }
             document.documentElement.setAttribute('data-lang', z ? 'zh' : 'en');
             document.documentElement.lang = z ? 'zh-Hant' : 'en';
             window.__initialLang = z ? 'zh' : 'en';
@@ -4818,7 +4823,8 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
-            const langParam = params.get('lang') || localStorage.getItem('portal_lang');
+            const isZhPath = /^\/zh(\/|$)/i.test(window.location.pathname || '');
+            const langParam = isZhPath ? 'zh' : (params.get('lang') || localStorage.getItem('portal_lang'));
             const targetLang = (langParam === 'zh' || langParam === 'en') ? langParam : (window.__initialLang || 'en');
             currentLang = targetLang;
             const btnEn = document.getElementById('btn-lang-en');

@@ -102,13 +102,18 @@
     <link rel="manifest" href="site.webmanifest">
     <meta name="theme-color" content="#0E1016">
     <link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="alternate" hreflang="en" href="https://quan-persona.netlify.app/about.html">
+    <link rel="alternate" hreflang="zh-Hant" href="https://quan-persona.netlify.app/zh/about.html">
+    <link rel="alternate" hreflang="x-default" href="https://quan-persona.netlify.app/about.html">
     <!-- Early language detection to prevent language flash (FOUC) -->
     <script>
     (function () {
         try {
+            var isZhPath = /^\/zh(\/|$)/i.test(window.location.pathname || '');
             var p = new URLSearchParams(window.location.search).get('lang');
-            var s = p || localStorage.getItem('portal_lang');
+            var s = isZhPath ? 'zh' : (p || localStorage.getItem('portal_lang'));
             var z = s ? (s === 'zh') : ((navigator.language || '').toLowerCase().indexOf('zh') === 0);
+            if (isZhPath) { try { localStorage.setItem('portal_lang', 'zh'); } catch (e) {} }
             document.documentElement.setAttribute('data-lang', z ? 'zh' : 'en');
             document.documentElement.lang = z ? 'zh-Hant' : 'en';
             if (z) {
