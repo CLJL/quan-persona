@@ -249,6 +249,7 @@ window.activeSection = activeSection;
                 csvGuide: "CSV Column Guide",
                 navPersonas: "Persona Dashboard",
                 navJourneys: "Journey Map",
+                navBlueprint: "Service Blueprint",
                 navAnalytics: "Analytics & DB",
                 navAbout: "About Us",
                 navFaq: "FAQ",
@@ -435,6 +436,7 @@ window.activeSection = activeSection;
                 csvGuide: "CSV 欄位說明",
                 navPersonas: "人物誌看板",
                 navJourneys: "歷程地圖",
+                navBlueprint: "服務藍圖",
                 navAnalytics: "數據分析與資料庫",
                 navAbout: "關於我們",
                 navFaq: "常見問題",
@@ -7649,6 +7651,7 @@ window.activeSection = activeSection;
             const subFilters = document.getElementById('sub-filters-container');
             const viewPersonas = document.getElementById('view-personas');
             const viewJourneys = document.getElementById('view-journeys');
+            const viewBlueprint = document.getElementById('view-blueprint');
             const viewAnalytics = document.getElementById('view-analytics');
             
             // Get or create empty state placeholder
@@ -7661,6 +7664,7 @@ window.activeSection = activeSection;
                 if (subFilters) subFilters.style.display = 'none';
                 if (viewPersonas) viewPersonas.style.display = 'none';
                 if (viewJourneys) viewJourneys.style.display = 'none';
+                if (viewBlueprint) viewBlueprint.style.display = 'none';
                 if (viewAnalytics) viewAnalytics.style.display = 'none';
                 
                 // Show empty state dropzone
@@ -7711,7 +7715,7 @@ window.activeSection = activeSection;
             // If there is data, show normal views
             if (mainNav) mainNav.style.display = 'flex';
             
-            if (activeSection === 'analytics' || activeSection === 'about' || activeSection === 'faq') {
+            if (activeSection === 'analytics' || activeSection === 'blueprint' || activeSection === 'about' || activeSection === 'faq') {
                 if (capsuleTabs) capsuleTabs.style.display = 'none';
                 if (subFilters) subFilters.style.display = 'none';
             } else if (activeSection === 'journeys') {
@@ -7722,7 +7726,7 @@ window.activeSection = activeSection;
                 if (subFilters) subFilters.style.display = 'none'; // sub-filters removed, see renderSubFilters()
             }
             
-            const viewIds = ['personas', 'journeys', 'analytics'];
+            const viewIds = ['personas', 'journeys', 'blueprint', 'analytics'];
             viewIds.forEach(v => {
                 const el = document.getElementById(`view-${v}`);
                 if (el) {
@@ -7775,6 +7779,8 @@ window.activeSection = activeSection;
                 renderPersonaView();
             } else if (activeSection === 'journeys') {
                 renderJourneyView();
+            } else if (activeSection === 'blueprint') {
+                renderBlueprintView();
             } else if (activeSection === 'analytics') {
                 renderAnalyticsView();
             }
@@ -7911,7 +7917,360 @@ window.activeSection = activeSection;
         }
 
         // Render Customer Journey Map matrix cards & curve (Column details matching Picture 1)
+        window.__journeyViewMode = window.__journeyViewMode || 'map';
+        function setJourneyViewMode(mode) {
+            window.__journeyViewMode = (mode === 'blueprint') ? 'blueprint' : 'map';
+            const btnMap = document.getElementById('btn-jmode-map');
+            const btnBp = document.getElementById('btn-jmode-blueprint');
+            const isBp = window.__journeyViewMode === 'blueprint';
+            if (btnMap) { btnMap.classList.toggle('active', !isBp); btnMap.setAttribute('aria-selected', !isBp ? 'true' : 'false'); }
+            if (btnBp) { btnBp.classList.toggle('active', isBp); btnBp.setAttribute('aria-selected', isBp ? 'true' : 'false'); }
+            // Service Blueprint merges the Overall cross-cluster view, so hide per-cluster tabs in Blueprint mode
+            const tabsContainer = document.querySelector('.capsule-tabs-container');
+            if (tabsContainer && activeSection === 'journeys') {
+                tabsContainer.style.display = isBp ? 'none' : 'flex';
+            }
+            const bpPanel = document.getElementById('journey-blueprint-panel');
+            const scrollEl = document.getElementById('journey-scroll-container');
+            const swipeEl = document.getElementById('journey-swipe-hint');
+            if (bpPanel) bpPanel.style.display = isBp ? 'block' : 'none';
+            if (scrollEl) scrollEl.style.display = isBp ? 'none' : 'block';
+            if (swipeEl) swipeEl.style.display = isBp ? 'none' : '';
+            if (typeof renderJourneyView === 'function') renderJourneyView();
+        }
+        window.setJourneyViewMode = setJourneyViewMode;
+
+        function computeCrossClusterJourneySummary(stageCount) {
+            const profiles = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier');
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            const clusterCurves = profiles.map((pr, idx) => {
+                const members = (parsedData || []).filter(a => a.archetype === pr.key);
+                const override = manualOverrides[pr.key];
+                const isSingle = (profiles.length === 1 || window.__evidenceBasedBlocked);
+                let name = isSingle ? (isZh ? '全體受訪者' : 'All Respondents') : `${t('cluster')} ${idx + 1}`;
+                if (!isSingle && override && override.name && override.name !== 'All Respondents' && override.name !== '全體受訪者') name = override.name;
+                const scores = [];
+                for (let i = 0; i < stageCount; i++) {
+                    let sum = 0, cnt = 0;
+                    members.forEach(a => {
+                        const r = parseFloat(a[`Journey_${i + 1}_Rating`]);
+                        if (!isNaN(r) && r > 0) { sum += r; cnt++; }
+                    });
+                    scores.push(cnt > 0 ? (sum / cnt) : 3.0);
+                }
+                return { key: pr.key, name, color: pr.color, count: members.length, scores };
+            });
+
+            const stages = [];
+            for (let i = 0; i < stageCount; i++) {
+                let sumAll = 0, cntAll = 0;
+                (parsedData || []).forEach(a => {
+                    const r = parseFloat(a[`Journey_${i + 1}_Rating`]);
+                    if (!isNaN(r) && r > 0) { sumAll += r; cntAll++; }
+                });
+                const overallAvg = cntAll > 0 ? (sumAll / cntAll) : 3.0;
+                const cScores = clusterCurves.map(c => c.scores[i]);
+                const minScore = cScores.length ? Math.min(...cScores) : overallAvg;
+                const maxScore = cScores.length ? Math.max(...cScores) : overallAvg;
+                const spread = maxScore - minScore;
+                const lowClusters = cScores.filter(v => v < 3.0).length;
+                let classification = 'strong';
+                if (overallAvg < 3.0 || (clusterCurves.length > 1 && lowClusters >= Math.ceil(clusterCurves.length * 0.6))) {
+                    classification = 'universal';
+                } else if ((clusterCurves.length > 1 && spread >= 0.7) || lowClusters >= 1 || overallAvg < 3.5) {
+                    classification = 'segment_gap';
+                }
+                stages.push({ index: i, overallAvg, minScore, maxScore, spread, lowClusters, totalClusters: clusterCurves.length, classification });
+            }
+            return { clusterCurves, stages };
+        }
+
+        function saveBlueprintNote(stageIdx, val) {
+            try {
+                const sc = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
+                const key = `qp_bp_notes_${(sc && sc.id) || 'agent'}_overall`;
+                const store = JSON.parse(localStorage.getItem(key) || '{}') || {};
+                store[stageIdx] = val;
+                localStorage.setItem(key, JSON.stringify(store));
+            } catch (e) {}
+        }
+        window.saveBlueprintNote = saveBlueprintNote;
+
+        function loadBlueprintNotes() {
+            try {
+                const sc = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
+                const key = `qp_bp_notes_${(sc && sc.id) || 'agent'}_overall`;
+                return JSON.parse(localStorage.getItem(key) || '{}') || {};
+            } catch (e) { return {}; }
+        }
+
+        function buildOverlaidCurveSvg(calculatedJourneySteps, crossSummary, isZh) {
+            const N = calculatedJourneySteps.length;
+            if (!N) return '';
+            const mapY = s => 150 - ((Math.max(1, Math.min(5, s)) - 1) / 4) * 120; // 150 (score 1) to 30 (score 5)
+            const startX = 70, endX = 1210;
+            const stepX = N > 1 ? (endX - startX) / (N - 1) : 0;
+            const xs = Array.from({ length: N }, (_, i) => startX + i * stepX);
+            const mkPath = scores => {
+                const ys = scores.map(mapY);
+                let d = `M ${xs[0]} ${ys[0]}`;
+                for (let i = 0; i < ys.length - 1; i++) {
+                    const dist = xs[i + 1] - xs[i];
+                    d += ` C ${xs[i] + dist / 2} ${ys[i]}, ${xs[i + 1] - dist / 2} ${ys[i + 1]}, ${xs[i + 1]} ${ys[i + 1]}`;
+                }
+                return d;
+            };
+            const overallScores = calculatedJourneySteps.map(st => {
+                const v = parseFloat(st.avgRating);
+                return isFinite(v) ? v : 3.0;
+            });
+            const curves = (crossSummary && Array.isArray(crossSummary.clusterCurves)) ? crossSummary.clusterCurves : [];
+            const clusterPaths = curves.length > 1
+                ? curves.map(c => `<path d="${mkPath(c.scores.slice(0, N))}" fill="none" stroke="${c.color}" stroke-width="2" stroke-opacity="0.68" />`).join('')
+                : '';
+            const overallYs = overallScores.map(mapY);
+            const nodes = overallScores.map((s, idx) => {
+                const label = String(calculatedJourneySteps[idx].title || `S${idx + 1}`).replace(/^Stage\s*\d+[:：]?\s*/i, '').replace(/^階段\s*\d+[:：]?\s*/, '').slice(0, 16);
+                const col = s >= 3.8 ? '#34d399' : (s < 3.0 ? '#f87171' : '#f5c518');
+                return `
+                    <line x1="${xs[idx]}" y1="20" x2="${xs[idx]}" y2="158" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+                    <circle cx="${xs[idx]}" cy="${overallYs[idx]}" r="7" fill="#121416" stroke="${col}" stroke-width="3" />
+                    <text x="${xs[idx]}" y="${overallYs[idx] - 12}" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">${s.toFixed(2)}</text>
+                    <text x="${xs[idx]}" y="176" fill="#94a3b8" font-size="11" text-anchor="middle">${label.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</text>
+                `;
+            }).join('');
+            const legend = `<div style="display:flex; flex-wrap:wrap; gap:10px 16px; justify-content:center; margin-top:6px; font-size:var(--fs-caption); color:var(--text-secondary);">
+                <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:#f5c518;"><span style="width:16px; height:3px; background:#f5c518; display:inline-block; border-radius:2px;"></span>${isZh ? '全體平均' : 'Overall Avg'}</span>
+                ${curves.length > 1 ? curves.map(c => `<span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:50%; background:${c.color}; display:inline-block;"></span>${c.name} (${c.count})</span>`).join('') : ''}
+            </div>`;
+            return `
+                <div style="margin-bottom:14px; padding:12px 14px; border-radius:10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.07);">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:4px;">
+                        <strong style="font-size:var(--fs-small); color:var(--text-primary);">📈 ${isZh ? '跨群情緒旅程曲線比較（全體平均 vs. 各分群）' : 'Cross-Cluster Emotional Journey Curve (Overall Avg vs. Clusters)'}</strong>
+                        <span style="font-size:var(--fs-caption); color:var(--text-muted);">${isZh ? '所有群組同時下探＝全體共通瓶頸；曲線分歧＝群組落差' : 'All curves dip together = Universal Bottleneck · Wide spread = Segment Gap'}</span>
+                    </div>
+                    <svg viewBox="0 0 1280 185" style="width:100%; height:auto; max-height:190px; display:block;">
+                        <line x1="50" y1="30" x2="1230" y2="30" stroke="rgba(52,211,153,0.18)" stroke-width="1" stroke-dasharray="3" />
+                        <line x1="50" y1="90" x2="1230" y2="90" stroke="rgba(255,255,255,0.08)" stroke-width="1" />
+                        <line x1="50" y1="150" x2="1230" y2="150" stroke="rgba(248,113,113,0.22)" stroke-width="1" stroke-dasharray="3" />
+                        <text x="14" y="34" fill="#34d399" font-size="10">5.0</text>
+                        <text x="14" y="94" fill="#94a3b8" font-size="10">3.0</text>
+                        <text x="14" y="154" fill="#f87171" font-size="10">1.0</text>
+                        ${clusterPaths}
+                        <path d="${mkPath(overallScores)}" fill="none" stroke="#f5c518" stroke-width="3.5" />
+                        ${nodes}
+                    </svg>
+                    ${legend}
+                </div>
+            `;
+        }
+
+        function renderServiceBlueprint(calculatedJourneySteps, crossSummary) {
+            const panel = document.getElementById('journey-blueprint-panel');
+            if (!panel) return;
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            const isOverall = true; // Service Blueprint always represents the Overall cross-cluster decision view
+            const stageCount = calculatedJourneySteps.length;
+            if (!stageCount) { panel.innerHTML = ''; return; }
+
+            const schema = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
+            const isPerson = (txt) => {
+                if (typeof measureIsPeople === 'function') return measureIsPeople(txt, schema);
+                return /(colleague|manager|staff|assistant|supervisor|advisor|agent|friend|family|support|counter|同事|主管|專員|助理|客服|親友|櫃檯|人員)/i.test(String(txt || ''));
+            };
+            const isReworkPain = (txt) => {
+                if (typeof measureTextHasPhrase === 'function' && typeof getArPhrases === 'function') {
+                    return measureTextHasPhrase(txt, getArPhrases(schema));
+                }
+                return /(redo|re-enter|manual|rejected|hand|call|again|重填|重做|人工|手寫|退件|打電話|放棄)/i.test(String(txt || ''));
+            };
+            const esc = v => String(v || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+            const notes = loadBlueprintNotes();
+            const _rt = calculatedJourneySteps.map(x => parseFloat(x.avgRating)).filter(isFinite);
+            const meanStageRating = _rt.length ? _rt.reduce((a, b) => a + b, 0) / _rt.length : NaN;
+
+            let headCols = '';
+            let actionsCols = '';
+            let frontCols = '';
+            let backCols = '';
+            let painCols = '';
+            let decisionCols = '';
+
+            for (let i = 0; i < stageCount; i++) {
+                const step = calculatedJourneySteps[i] || { title: `Stage ${i + 1}`, actions: [], contexts: [], tools: [], pains: [], avgRating: 3.0 };
+                const stMeta = crossSummary && crossSummary.stages[i];
+                const avg = parseFloat(step.avgRating);
+                const avgStr = isFinite(avg) ? avg.toFixed(2) : '3.00';
+                const scoreColor = avg >= 3.8 ? '#34d399' : (avg < 3.0 ? '#f87171' : '#fbbf24');
+
+                let tagHtml = '';
+                if (stMeta) {
+                    if (stMeta.classification === 'universal') {
+                        tagHtml = `<span class="bp-prio p1">${isZh ? '🔴 全體共通瓶頸' : '🔴 Universal Bottleneck'}</span>`;
+                    } else if (stMeta.classification === 'segment_gap' && isOverall && stMeta.totalClusters > 1) {
+                        tagHtml = `<span class="bp-prio p2">${isZh ? `🟡 群組落差 Δ${stMeta.spread.toFixed(1)}` : `🟡 Segment Gap Δ${stMeta.spread.toFixed(1)}`}</span>`;
+                    } else if (stMeta.classification === 'segment_gap') {
+                        tagHtml = `<span class="bp-prio p2">${isZh ? '🟡 局部待優化' : '🟡 Targeted Opportunity'}</span>`;
+                    } else {
+                        tagHtml = `<span class="bp-prio p3">${isZh ? '🟢 表現良好' : '🟢 Strong Stage'}</span>`;
+                    }
+                }
+
+                headCols += `<th class="bp-stage-head">
+                    <div style="font-size:var(--fs-small); font-weight:700; margin-bottom:4px;">${esc(step.title)}</div>
+                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span style="font-weight:700; color:${scoreColor};">${avgStr} / 5</span>
+                        ${tagHtml}
+                    </div>
+                </th>`;
+
+                const acts = (step.actions || []).slice(0, 4);
+                actionsCols += `<td>${acts.length ? `<ul style="margin:0; padding-left:15px;">${acts.map(a => `<li style="margin-bottom:3px;">${esc(a)}</li>`).join('')}</ul>` : `<span style="color:var(--text-muted);">${isZh ? '無紀錄' : 'None recorded'}</span>`}</td>`;
+
+                const frontItems = [];
+                const backItems = [];
+                (step.contexts || []).forEach(c => { if (c && !frontItems.includes(c)) frontItems.push(c); });
+                (step.tools || []).forEach(tl => {
+                    if (!tl) return;
+                    if (isPerson(tl)) { if (!backItems.includes(tl)) backItems.push(tl); }
+                    else { if (!frontItems.includes(tl)) frontItems.push(tl); }
+                });
+                const reworkPains = (step.pains || []).filter(isReworkPain);
+                reworkPains.forEach(rp => {
+                    const tag = (isZh ? '重工／人工補救：' : 'Rework/Manual: ') + rp;
+                    if (!backItems.includes(tag)) backItems.push(tag);
+                });
+
+                frontCols += `<td>${frontItems.length ? frontItems.map(x => `<span class="bp-chip frontstage">${esc(x)}</span>`).join('') : `<span style="color:var(--text-muted);">${isZh ? '無指定系統／管道' : 'No system/channel logged'}</span>`}</td>`;
+                backCols += `<td>${backItems.length ? backItems.map(x => `<span class="bp-chip backstage">${esc(x)}</span>`).join('') : `<span style="color:var(--text-muted);">${isZh ? '主要為自助操作（低人工依賴）' : 'Mostly self-service (low human assist)'}</span>`}</td>`;
+
+                const pains = step.pains || [];
+                const impactLine = (isOverall && stMeta && stMeta.totalClusters > 1)
+                    ? `<div style="margin-top:6px; font-size:var(--fs-caption); color:var(--text-muted);">${isZh
+                        ? `跨群影響：${stMeta.lowClusters}/${stMeta.totalClusters} 群低於 3.0（群間落差 ${stMeta.spread.toFixed(1)}）`
+                        : `Cross-cluster: ${stMeta.lowClusters}/${stMeta.totalClusters} clusters < 3.0 (spread Δ${stMeta.spread.toFixed(1)})`}</div>`
+                    : '';
+                painCols += `<td>${pains.length ? pains.map(x => `<span class="bp-chip pain">${esc(x)}</span>`).join('') : `<span style="color:var(--text-muted);">${isZh ? '無顯著痛點' : 'No major pain points'}</span>`}${impactLine}</td>`;
+
+                const prio = (stMeta && stMeta.classification === 'universal')
+                    ? { cls: 'p1', txt: isZh ? 'P1 全體優先改善' : 'P1 Universal Fix' }
+                    : (stMeta && stMeta.classification === 'segment_gap')
+                        ? { cls: 'p2', txt: isZh ? 'P2 針對特定客群' : 'P2 Targeted Fix' }
+                        : { cls: 'p3', txt: isZh ? 'P3 維持與微調' : 'P3 Maintain / Optimise' };
+                const oppText = typeof buildStageOpportunity === 'function' ? buildStageOpportunity(step, isZh, meanStageRating) : '';
+                const savedNote = notes[i] || '';
+                decisionCols += `<td>
+                    <span class="bp-prio ${prio.cls}">${prio.txt}</span>
+                    <div style="margin-bottom:6px; color:var(--text-secondary);">${oppText}</div>
+                    <textarea class="bp-note-input" placeholder="${isZh ? '紀錄商業決策／負責單位／下一步…' : 'Add decision / owner / next step...'}" oninput="saveBlueprintNote(${i}, this.value)">${esc(savedNote)}</textarea>
+                </td>`;
+            }
+
+            const overlaidCurveHtml = buildOverlaidCurveSvg(calculatedJourneySteps, crossSummary, isZh);
+
+            panel.innerHTML = `
+                ${overlaidCurveHtml}
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+                    <div>
+                        <h4 style="margin:0; font-size:var(--fs-subtitle); color:var(--text-primary);">${isZh ? '📐 全體服務藍圖（跨群商業決策視圖）' : '📐 Overall Service Blueprint (Cross-Cluster Decision View)'}</h4>
+                        <div style="font-size:var(--fs-caption); color:var(--text-muted); margin-top:2px;">${isZh
+                            ? '將全體問卷數據對齊「使用者行動 → 前台接觸點 → 後台人工支援 → 痛點與商業決策」，便於團隊排定改善優先順序。'
+                            : 'Aligns overall survey data across User Actions → Frontstage Touchpoints → Backstage & Human Support → Pain Points & Business Decisions.'}</div>
+                    </div>
+                </div>
+                <div class="bp-scroll">
+                    <table class="bp-table">
+                        <thead>
+                            <tr>
+                                <th class="bp-lane-col">${isZh ? '藍圖層級 \\ 歷程階段' : 'Blueprint Layer \\ Stage'}</th>
+                                ${headCols}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="bp-lane-col">👤 ${isZh ? '使用者行動' : 'User Actions'}</td>
+                                ${actionsCols}
+                            </tr>
+                            <tr class="bp-divider-row">
+                                <td colspan="${stageCount + 1}">── ${isZh ? '互動線（Line of Interaction）：使用者與系統／管道接觸' : 'Line of Interaction — User meets systems & channels'} ──</td>
+                            </tr>
+                            <tr>
+                                <td class="bp-lane-col">🖥️ ${isZh ? '前台接觸點' : 'Frontstage Touchpoints'}<div style="font-weight:400; font-size:var(--fs-caption); color:var(--text-muted); margin-top:2px;">${isZh ? '系統、App、實體管道' : 'Systems, apps, channels'}</div></td>
+                                ${frontCols}
+                            </tr>
+                            <tr class="bp-divider-row visibility">
+                                <td colspan="${stageCount + 1}">── ${isZh ? '可視線（Line of Visibility）：後台人員協助與人工補救' : 'Line of Visibility — Backstage support & manual workarounds'} ──</td>
+                            </tr>
+                            <tr>
+                                <td class="bp-lane-col">🤝 ${isZh ? '後台支援與人工協助' : 'Backstage & Human Support'}<div style="font-weight:400; font-size:var(--fs-caption); color:var(--text-muted); margin-top:2px;">${isZh ? '同仁、主管、行政、重工' : 'Staff, peers, manual fallback'}</div></td>
+                                ${backCols}
+                            </tr>
+                            <tr>
+                                <td class="bp-lane-col">⚠️ ${isZh ? '痛點與影響範圍' : 'Pain Points & Impact'}</td>
+                                ${painCols}
+                            </tr>
+                            <tr>
+                                <td class="bp-lane-col">🎯 ${isZh ? '商業決策與行動' : 'Business Decision & Action'}<div style="font-weight:400; font-size:var(--fs-caption); color:var(--text-muted); margin-top:2px;">${isZh ? '優先級與團隊備註（自動儲存）' : 'Priority & editable notes'}</div></td>
+                                ${decisionCols}
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderBlueprintView() {
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            const allAgents = parsedData || [];
+            if (!allAgents.length) return;
+
+            const barriersKeywords = calculateKeywords(allAgents.map(a => a.Conflict).filter(Boolean));
+            const needsKeywords = calculateKeywords(allAgents.map(a => a.Needs).filter(Boolean));
+            const topBarriers = barriersKeywords.slice(0, 2).map(k => k.word).filter(Boolean).join(', ') || (isZh ? '依全體受訪者填答計算' : 'Computed across all responses');
+            const topNeeds = needsKeywords.slice(0, 2).map(k => k.word).filter(Boolean).join(', ') || (isZh ? '依全體受訪者填答計算' : 'Computed across all responses');
+
+            const overallSteps = calculateTimelineJourney(allAgents);
+            const crossSummary = computeCrossClusterJourneySummary(overallSteps.length);
+            window.__lastCrossClusterSummary = crossSummary;
+
+            const overviewBox = document.getElementById('blueprint-overview-box');
+            if (overviewBox) {
+                const stList = crossSummary.stages || [];
+                const worstStage = stList.length ? stList.reduce((a, b) => b.overallAvg < a.overallAvg ? b : a) : null;
+                const widestGap = stList.length ? stList.reduce((a, b) => b.spread > a.spread ? b : a) : null;
+                const worstTitle = worstStage && overallSteps[worstStage.index] ? overallSteps[worstStage.index].title : '-';
+                const gapTitle = widestGap && overallSteps[widestGap.index] ? overallSteps[widestGap.index].title : '-';
+                const nClusters = crossSummary.clusterCurves.length;
+                overviewBox.innerHTML = `
+                    <div class="j-overview-info" style="padding-top: 0; margin-top: 0; display: flex; flex-direction: column; justify-content: flex-start; align-self: start; gap: 8px;">
+                        <div>
+                            <span style="font-size: var(--fs-small); font-weight: 600; color: var(--accent-yellow); border: 1px solid var(--accent-yellow); padding: 2px 10px; border-radius: 4px;">N = ${allAgents.length.toLocaleString()} · ${nClusters} ${isZh ? '群' : 'Clusters'}</span>
+                        </div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <span style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); padding: 2px 8px; border-radius: 4px; font-size: var(--fs-caption); color: #fca5a5;">🔴 ${isZh ? '最低滿意階段：' : 'Top Bottleneck: '}${worstTitle} (${worstStage ? worstStage.overallAvg.toFixed(2) : '-'})</span>
+                            ${nClusters > 1 && widestGap ? `<span style="background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); padding: 2px 8px; border-radius: 4px; font-size: var(--fs-caption); color: #fde047;">🟡 ${isZh ? '最大群間落差：' : 'Widest Gap: '}${gapTitle} (Δ${widestGap.spread.toFixed(1)})</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="j-overview-block" style="padding-top: 0; margin-top: 0; align-self: start;">
+                        <strong style="margin-top: 0; line-height: 1.2;">${isZh ? '全體核心衝突' : 'Top Cross-Cluster Conflicts'}</strong>
+                        ${topBarriers}
+                    </div>
+                    <div class="j-overview-block" style="padding-top: 0; margin-top: 0; align-self: start;">
+                        <strong style="margin-top: 0; line-height: 1.2;">${isZh ? '全體核心需求' : 'Top Cross-Cluster Needs'}</strong>
+                        ${topNeeds}
+                    </div>
+                `;
+            }
+
+            renderServiceBlueprint(overallSteps, crossSummary);
+        }
+        window.renderBlueprintView = renderBlueprintView;
+
         function renderJourneyView() {
+            if (activePersona === 'all') {
+                const profs = (window.__dynamicClusterProfiles || []).filter(pr => pr.key !== 'outlier');
+                if (profs.length > 0) activePersona = profs[0].key;
+            }
             let p = Object.assign({}, getPersonaDisplayInfo(activePersona));
             if (ensureManualOverride(activePersona).name) p.name = manualOverrides[activePersona].name;
             const activeGroupAgents = getActiveGroupAgents();
@@ -7931,7 +8290,7 @@ window.activeSection = activeSection;
             const topBarriers = topBarriersList.length > 0 ? topBarriersList.join(', ') : p.contradiction;
             
             const topNeedsList = needsKeywords.slice(0, 2).map(k => k.word).filter(Boolean);
-            const topNeeds = topNeedsList.length > 0 ? topNeedsList.join(', ') : p.needs.join(', ');
+            const topNeeds = topNeedsList.length > 0 ? topNeedsList.join(', ') : (Array.isArray(p.needs) ? p.needs.join(', ') : '');
             
             // Calculate dynamic journey steps
             const activeAgents = selectedAgent ? [selectedAgent] : activeGroupAgents;
@@ -8122,37 +8481,31 @@ window.activeSection = activeSection;
             const subFiltersContainer = document.getElementById('sub-filters-container');
             const allTabBtn = document.querySelector('.capsule-tab.all-tab');
             
-            if (section === 'analytics' || section === 'journeys') {
-                // Hide tabs entirely on Analytics & DB tab and sub-filters on Journey Map
-                if (tabsContainer) tabsContainer.style.display = section === 'analytics' ? 'none' : 'flex';
+            if (section === 'analytics' || section === 'blueprint') {
+                // Analytics & DB and Service Blueprint are both overall cross-cluster views (no cluster tabs)
+                if (tabsContainer) tabsContainer.style.display = 'none';
                 if (subFiltersContainer) subFiltersContainer.style.display = 'none';
-                if (section === 'analytics') {
-                    activePersona = 'all';
-                }
+                activePersona = 'all';
             } else {
-                // Show tabs for Personas and Journeys (Cohorts 01 - 05 only)
+                // Show cluster tabs for Personas and Journey Map
                 if (tabsContainer) tabsContainer.style.display = 'flex';
-                if (subFiltersContainer) subFiltersContainer.style.display = 'none'; // sub-filters removed
-                if (allTabBtn) allTabBtn.style.display = 'none'; // Hide All tab button globally from tabs bar
+                if (subFiltersContainer) subFiltersContainer.style.display = 'none';
+                if (allTabBtn) allTabBtn.style.display = 'none';
                 
-                // If switching away from analytics, restore to the first discovered cluster
                 if (activePersona === 'all') {
-                    const profiles = window.__dynamicClusterProfiles || [];
+                    const profiles = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier');
                     activePersona = profiles.length > 0 ? profiles[0].key : 'c0';
                 }
+                renderArchetypeTabs();
             }
 
             // Buttons CSS
-            document.getElementById('btn-sec-personas').classList.remove('active');
-            document.getElementById('btn-sec-journeys').classList.remove('active');
-            document.getElementById('btn-sec-analytics').classList.remove('active');
-            document.getElementById(`btn-sec-${section}`).classList.add('active');
-
-            // Panels CSS
-            document.getElementById('view-personas').classList.remove('active');
-            document.getElementById('view-journeys').classList.remove('active');
-            document.getElementById('view-analytics').classList.remove('active');
-            document.getElementById(`view-${section}`).classList.add('active');
+            ['personas', 'journeys', 'blueprint', 'analytics'].forEach(v => {
+                const btn = document.getElementById(`btn-sec-${v}`);
+                if (btn) btn.classList.toggle('active', v === section);
+                const view = document.getElementById(`view-${v}`);
+                if (view) view.classList.toggle('active', v === section);
+            });
 
             renderAll();
         }
@@ -9105,16 +9458,25 @@ window.activeSection = activeSection;
                 pathD += ` C ${cpX1} ${cpY1}, ${cpX2} ${cpY2}, ${xCoords[i+1]} ${yPoints[i+1]}`;
             }
 
-            // Dynamically rebuild the SVG content for 6 nodes
+            // Dynamically rebuild the SVG content for N nodes
             const svg = document.getElementById('journey-svg');
-            const taskTitlesShort = (typeof currentLang !== 'undefined' && currentLang === 'zh') ? ["排程拜訪", "簽署", "送件", "售後服務", "行政支援", "教育訓練"] : ["Scheduling", "Signing", "Submission", "Post-Sales", "Admin Support", "Training"];
+            const isZhCurve = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            const scCurve = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
+            const fallbackShort = isZhCurve ? ["排程拜訪", "簽署", "送件", "售後服務", "行政支援", "教育訓練"] : ["Scheduling", "Signing", "Submission", "Post-Sales", "Admin Support", "Training"];
+            const taskTitlesShort = scores.map((_, idx) => {
+                if (scCurve && Array.isArray(scCurve.stages) && scCurve.stages[idx]) {
+                    const raw = isZhCurve ? (scCurve.stages[idx].titleZh || scCurve.stages[idx].title) : (scCurve.stages[idx].title || scCurve.stages[idx].titleZh);
+                    if (raw) return String(raw).replace(/^Stage\s*\d+[:：]?\s*/i, '').replace(/^階段\s*\d+[:：]?\s*/, '').slice(0, 16);
+                }
+                return fallbackShort[idx] || `S${idx + 1}`;
+            });
             
             let svgHTML = `
                 <defs>
                     <linearGradient id="curve-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-colour="#ff7675" />
-                        <stop offset="50%" stop-colour="#ffeaa7" />
-                        <stop offset="100%" stop-colour="#55efc4" />
+                        <stop offset="0%" stop-color="#ff7675" />
+                        <stop offset="50%" stop-color="#ffeaa7" />
+                        <stop offset="100%" stop-color="#55efc4" />
                     </linearGradient>
                     <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
                         <feGaussianBlur stdDeviation="5" result="blur" />
@@ -9133,9 +9495,33 @@ window.activeSection = activeSection;
                 svgHTML += `<line x1="${x}" y1="20" x2="${x}" y2="180" stroke="rgba(255,255,255,0.02)" stroke-width="1" />`;
             });
 
+            // In Overall view, overlay every cluster's curve behind the bold overall average curve
+            const legendEl = document.getElementById('journey-curve-legend');
+            const crossSum = (activePersona === 'all') ? window.__lastCrossClusterSummary : null;
+            if (crossSum && Array.isArray(crossSum.clusterCurves) && crossSum.clusterCurves.length > 1) {
+                crossSum.clusterCurves.forEach(c => {
+                    const cy = c.scores.slice(0, N).map(s => mapScoreToY(s));
+                    if (cy.length < 2) return;
+                    let cd = `M ${xCoords[0]} ${cy[0]}`;
+                    for (let i = 0; i < cy.length - 1; i++) {
+                        const dist = xCoords[i + 1] - xCoords[i];
+                        cd += ` C ${xCoords[i] + dist / 2} ${cy[i]}, ${xCoords[i + 1] - dist / 2} ${cy[i + 1]}, ${xCoords[i + 1]} ${cy[i + 1]}`;
+                    }
+                    svgHTML += `<path d="${cd}" fill="none" stroke="${c.color}" stroke-width="2" stroke-opacity="0.65" />`;
+                });
+                if (legendEl) {
+                    legendEl.style.display = 'flex';
+                    legendEl.innerHTML = `<span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--accent-yellow);"><span style="width:16px; height:3px; background:#f5c518; display:inline-block; border-radius:2px;"></span>${isZhCurve ? '全體平均' : 'Overall Avg'}</span>` +
+                        crossSum.clusterCurves.map(c => `<span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:50%; background:${c.color}; display:inline-block;"></span>${c.name} (${c.count})</span>`).join('');
+                }
+            } else if (legendEl) {
+                legendEl.style.display = 'none';
+                legendEl.innerHTML = '';
+            }
+
             // Smooth Bezier Curve Path
             svgHTML += `
-                <path d="${pathD}" fill="none" stroke="url(#curve-gradient)" stroke-width="3" id="journey-curve-path" style="transition: d 0.5s cubic-bezier(0.4, 0, 0.2, 1);" />
+                <path d="${pathD}" fill="none" stroke="${(activePersona === 'all') ? '#f5c518' : 'url(#curve-gradient)'}" stroke-width="${(activePersona === 'all') ? '3.5' : '3'}" id="journey-curve-path" style="transition: d 0.5s cubic-bezier(0.4, 0, 0.2, 1);" />
             `;
 
             // Nodes (circles)
