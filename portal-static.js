@@ -50,8 +50,28 @@
         }
     };
 
+    function syncStaticLanguageUrl(lang) {
+        try {
+            if (window.self !== window.top) return;
+            if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+            const path = window.location.pathname || '/';
+            const stripped = path.replace(/^\/zh(?=\/|$)/i, '') || '/';
+            const nextPath = (lang === 'zh')
+                ? (stripped === '/' ? '/zh/' : '/zh' + (stripped.startsWith('/') ? stripped : '/' + stripped))
+                : stripped;
+            const params = new URLSearchParams(window.location.search);
+            params.delete('lang');
+            const qs = params.toString();
+            const nextUrl = nextPath + (qs ? '?' + qs : '') + (window.location.hash || '');
+            if (nextUrl !== (window.location.pathname + window.location.search + window.location.hash)) {
+                window.history.replaceState(null, '', nextUrl);
+            }
+        } catch (e) {}
+    }
+
     const isZh = () => {
         try {
+            if (/^\/zh(\/|$)/i.test(window.location.pathname || '')) return true;
             const urlLang = new URLSearchParams(window.location.search).get('lang');
             if (urlLang) return urlLang === 'zh';
             const stored = localStorage.getItem('portal_lang');
@@ -101,6 +121,7 @@
             localStorage.setItem('portal_lang', lang);
         } catch (e) {}
         applyLang(lang);
+        syncStaticLanguageUrl(lang);
         const wrap = document.getElementById('lang-menu-wrap');
         if (wrap) wrap.classList.remove('open');
     };

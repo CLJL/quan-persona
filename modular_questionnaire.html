@@ -1897,6 +1897,23 @@
 
         function setLanguage(lang) {
             currentLang = lang;
+            try { localStorage.setItem('portal_lang', lang); } catch (e) {}
+            try {
+                if (window.self === window.top && (window.location.protocol === 'http:' || window.location.protocol === 'https:')) {
+                    const path = window.location.pathname || '/';
+                    const stripped = path.replace(/^\/zh(?=\/|$)/i, '') || '/';
+                    const nextPath = (lang === 'zh')
+                        ? (stripped === '/' ? '/zh/' : '/zh' + (stripped.startsWith('/') ? stripped : '/' + stripped))
+                        : stripped;
+                    const params = new URLSearchParams(window.location.search);
+                    params.delete('lang');
+                    const qs = params.toString();
+                    const nextUrl = nextPath + (qs ? '?' + qs : '') + (window.location.hash || '');
+                    if (nextUrl !== (window.location.pathname + window.location.search + window.location.hash)) {
+                        window.history.replaceState(null, '', nextUrl);
+                    }
+                }
+            } catch (e) {}
             const btnEn = document.getElementById('btn-lang-en');
             if (btnEn) btnEn.className = (lang === 'en') ? 'lang-btn active' : 'lang-btn';
             const btnZh = document.getElementById('btn-lang-zh');

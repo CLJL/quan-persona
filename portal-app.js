@@ -92,8 +92,29 @@
         }
         window.whenDataReady = whenDataReady;
 
+        function syncLanguageUrl(lang) {
+            try {
+                if (window.self !== window.top) return;
+                if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+                const path = window.location.pathname || '/';
+                const stripped = path.replace(/^\/zh(?=\/|$)/i, '') || '/';
+                const nextPath = (lang === 'zh')
+                    ? (stripped === '/' ? '/zh/' : '/zh' + (stripped.startsWith('/') ? stripped : '/' + stripped))
+                    : stripped;
+                const params = new URLSearchParams(window.location.search);
+                params.delete('lang');
+                const qs = params.toString();
+                const nextUrl = nextPath + (qs ? '?' + qs : '') + (window.location.hash || '');
+                if (nextUrl !== (window.location.pathname + window.location.search + window.location.hash)) {
+                    window.history.replaceState(null, '', nextUrl);
+                }
+            } catch (e) {}
+        }
+        window.syncLanguageUrl = syncLanguageUrl;
+
         function detectInitialLanguage() {
             try {
+                if (/^\/zh(\/|$)/i.test(window.location.pathname || '')) return 'zh';
                 const urlParams = new URLSearchParams(window.location.search);
                 const l = urlParams.get('lang');
                 if (l) return (l.toLowerCase().startsWith('zh') || l.toLowerCase() === 'mandarin') ? 'zh' : 'en';
@@ -579,6 +600,7 @@ window.activeSection = activeSection;
             const isZh = (currentLang === 'zh');
             document.documentElement.setAttribute('data-lang', isZh ? 'zh' : 'en');
             document.documentElement.setAttribute('lang', isZh ? 'zh-Hant' : 'en');
+            syncLanguageUrl(currentLang);
 
             // Sanitize active schema if switching to English and polluted with Chinese
             if (!isZh && typeof getActiveJourneySchema === 'function') {

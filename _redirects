@@ -1,0 +1,11 @@
+# Dedicated Traditional Chinese URLs (/zh/...) — English stays at root (/)
+/zh                             /zh/                         301
+/zh/                            /index.html                  200
+/zh/index.html                  /index.html                  200
+/zh/faq                         /faq.html                    200
+/zh/faq.html                    /faq.html                    200
+/zh/about                       /about.html                  200
+/zh/about.html                  /about.html                  200
+/zh/schema                      /modular_questionnaire.html  200
+/zh/modular_questionnaire.html  /modular_questionnaire.html  200
+/zh/*                           /:splat                      200
