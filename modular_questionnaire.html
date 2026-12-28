@@ -2454,20 +2454,20 @@
             // Notify parent platform to restore default schema AND master Questionnaire_Synthetic_Responses.csv data
             if (window.parent && window.parent !== window) {
                 if (typeof window.parent.resetCurrentSchemaToDefault === 'function') {
-                    window.parent.resetCurrentSchemaToDefault(currentSchemaId);
+                    window.parent.resetCurrentSchemaToDefault(currentSchemaId, { silent: true });
                 } else if (typeof window.parent.renderAll === 'function') {
                     window.parent.renderAll();
                 }
             }
             if (window.opener && window.opener !== window) {
                 if (typeof window.opener.resetCurrentSchemaToDefault === 'function') {
-                    window.opener.resetCurrentSchemaToDefault(currentSchemaId);
+                    window.opener.resetCurrentSchemaToDefault(currentSchemaId, { silent: true });
                 } else if (typeof window.opener.renderAll === 'function') {
                     window.opener.renderAll();
                 }
             }
 
-            showToast(isZh ? '✓ 已成功恢復為原始預設架構與問卷數據 (Questionnaire_Synthetic_Responses.csv)' : '✓ Successfully restored default schema and master questionnaire responses (CSV)');
+            showToast(isZh ? '✓ 已還原此範本的原始內容' : '✓ This template has been restored to its original content');
         }
 
 

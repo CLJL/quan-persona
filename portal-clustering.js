@@ -295,25 +295,40 @@
             return { assignments, centroids, inertia };
         }
 
+        // Clustering objective:
+        //   'unconstrained' = pure statistical K-means (minimum within-cluster variance; preserves small natural groups)
+        //   'balanced'      = size-constrained / design-oriented K-means (penalises very small clusters)
+        window.__clusteringObjective = window.__clusteringObjective || 'unconstrained';
+        function getClusteringObjective() {
+            return window.__clusteringObjective === 'balanced' ? 'balanced' : 'unconstrained';
+        }
+        function setClusteringObjective(mode) {
+            window.__clusteringObjective = (mode === 'balanced') ? 'balanced' : 'unconstrained';
+            const sel = document.getElementById('cluster-objective-select');
+            if (sel) sel.value = window.__clusteringObjective;
+            if (typeof runClusterDiscovery === 'function') runClusterDiscovery({ recluster: true, runKCheck: true });
+            if (typeof renderAll === 'function') renderAll();
+        }
+        window.setClusteringObjective = setClusteringObjective;
+
         // Run K-means multiple times from different random starts and keep the lowest-error
         // result, since K-means can converge to a poor local minimum on a single run.
-        function kmeansBestOf(data, k, restarts = 25) {
+        function kmeansBestOf(data, k, restarts = 25, objective) {
+            const mode = objective || getClusteringObjective();
             let best = null;
             let bestScore = Infinity;
             for (let r = 0; r < restarts; r++) {
                 const result = kmeansRun(data, k);
-                const counts = new Array(k).fill(0);
-                result.assignments.forEach(c => counts[c]++);
-                
-                const minCount = Math.min(...counts);
-                const minThreshold = Math.min(45, Math.floor(data.length * 0.08));
-                
-                let penalty = 1.0;
-                if (minCount < minThreshold) {
-                    penalty = 1000.0 * (minThreshold - minCount);
+                let score = result.inertia;
+                if (mode === 'balanced') {
+                    const counts = new Array(k).fill(0);
+                    result.assignments.forEach(c => counts[c]++);
+                    const minCount = Math.min(...counts);
+                    const minThreshold = Math.min(45, Math.floor(data.length * 0.08));
+                    if (minCount < minThreshold) {
+                        score = result.inertia * (1000.0 * (minThreshold - minCount));
+                    }
                 }
-                
-                const score = result.inertia * penalty;
                 if (score < bestScore) {
                     bestScore = score;
                     best = result;
@@ -345,8 +360,9 @@
             for (let i = 0; i < n; i++) {
                 const own = assignments[i];
                 const ownIdx = byCluster[own].filter(j => j !== i);
-                const a = ownIdx.length === 0 ? 0 :
-                    ownIdx.reduce((s, j) => s + euclideanDist(data[i], data[j]), 0) / ownIdx.length;
+                // Conventional definition (Rousseeuw 1987): a singleton cluster has silhouette 0, not 1.
+                if (ownIdx.length === 0) continue;
+                const a = ownIdx.reduce((s, j) => s + euclideanDist(data[i], data[j]), 0) / ownIdx.length;
                 let b = Infinity;
                 for (const cid of clusterIds) {
                     if (cid === String(own)) continue;
@@ -388,17 +404,55 @@
             return maxIdx === expected ? 1 : (s - expected) / (maxIdx - expected);
         }
 
-        // Same outlier filter as assignDynamicArchetypes: keep the two in sync.
+        // K check input: the same preprocessing + outlier screening as assignDynamicArchetypes.
         function computeInlierStandardized(list, options = {}) {
-            const { standardized } = standardizeMatrix(list.map(extractClusterVector));
-            const dims = standardized[0] ? standardized[0].length : 1;
-            const { eps, minPts } = calculateDBSCANParams(dims, list.length, options);
-            const labels = runDBSCAN(standardized, eps, minPts);
-            return standardized.filter((_, i) => labels[i] !== -1);
+            const prep = preprocessForClustering(list);
+            const det = detectInliers(prep, options);
+            return det.inlierPos.map(p => prep.standardized[p]);
         }
+        function fnv1a32(str) {
+            let h = 0x811c9dc5;
+            for (let i = 0; i < str.length; i++) {
+                h ^= str.charCodeAt(i);
+                h = Math.imul(h, 0x01000193);
+            }
+            return (h >>> 0).toString(16).padStart(8, '0');
+        }
+
+        function getSchemaVersionHash() {
+            const sc = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
+            const fKeys = CLUSTER_FEATURES.map(f => f.key).join(',');
+            const mKeys = (sc && Array.isArray(sc.metrics)) ? sc.metrics.map(m => `${m.key}:${m.scaleType || ''}`).join(',') : '';
+            const nStages = (sc && Array.isArray(sc.stages)) ? sc.stages.length : 0;
+            return fnv1a32(`${(sc && sc.id) || ''}|${fKeys}|${mKeys}|${nStages}`);
+        }
+
+        // Deterministic fingerprint of the dataset + schema + cleaned values so two different
+        // datasets with the same schema, K and row count never share validation state or diagnostics.
+        function computeDatasetFingerprint(list, prep) {
+            const n = list ? list.length : 0;
+            const parts = [getSchemaVersionHash(), String(n)];
+            if (prep) {
+                parts.push(String(prep.adequacy.nValid), prep.usable.join(','));
+                const rows = prep.rawFull || [];
+                const step = Math.max(1, Math.floor(rows.length / 200));
+                for (let i = 0; i < rows.length; i += step) {
+                    const id = prep.validIds ? prep.validIds[i] : i;
+                    parts.push(String(id) + ':' + rows[i].map(v => Math.round(v * 10)).join(','));
+                }
+            }
+            return fnv1a32(parts.join('|'));
+        }
+        window.computeDatasetFingerprint = computeDatasetFingerprint;
+
         function kDiagSignature() {
             const sc = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
-            return [(sc && sc.id) || '', typeof parsedData !== 'undefined' && parsedData ? parsedData.length : 0];
+            return [
+                (sc && sc.id) || '',
+                window.__datasetFingerprint || '',
+                getClusteringObjective(),
+                typeof parsedData !== 'undefined' && parsedData ? parsedData.length : 0
+            ];
         }
         function toggleKDiagDetails(ev) {
             if (ev) ev.preventDefault();
@@ -419,19 +473,41 @@
             const zh = typeof currentLang !== 'undefined' && currentLang === 'zh';
             const token = window.__kDiagToken = (window.__kDiagToken || 0) + 1; // a newer run cancels this one
             const tick = () => new Promise(r => setTimeout(r, 0));
-            if (typeof parsedData === 'undefined' || !parsedData || parsedData.length < 24 || window.__evidenceBasedBlocked) { el.innerHTML = ''; window.__kChoiceVerdict = null; renderEvidenceLayers(); return; }
-            if (!manual && parsedData.length > K_CHECK_AUTO_MAX) {
-                el.innerHTML = `<div style="color:var(--text-muted);">${zh ? `資料量較大（${parsedData.length} 筆），未自動執行 K 值評估。` : `Large dataset (${parsedData.length} respondents): K check not run automatically.`} <a href="#" onclick="event.preventDefault(); runKChoiceCheck(${chosenK}, true)" style="color:var(--accent-primary);">${zh ? '執行 K 值評估' : 'Run K check'}</a></div>`;
+            if (typeof parsedData === 'undefined' || !parsedData || parsedData.length < 24 || window.__evidenceBasedBlocked) {
+                el.innerHTML = '';
+                window.__kChoiceVerdict = null;
+                window.__kCheckSkippedLarge = false;
+                renderEvidenceLayers();
                 return;
             }
+            if (!manual && parsedData.length > K_CHECK_AUTO_MAX) {
+                window.__kChoiceVerdict = null;
+                window.__kCheckSkippedLarge = true;
+                el.innerHTML = `<div style="color:var(--text-muted);">${zh ? `資料量較大（${parsedData.length.toLocaleString()} 筆），未自動執行 K 值評估。` : `Large dataset (${parsedData.length.toLocaleString()} respondents): K check not run automatically.`} <a href="#" onclick="event.preventDefault(); runKChoiceCheck(${chosenK}, true)" style="color:var(--accent-primary);">${zh ? '執行 K 值評估' : 'Run K check'}</a></div>`;
+                renderEvidenceLayers();
+                return;
+            }
+            window.__kCheckSkippedLarge = false;
             el.textContent = zh ? '正在評估 K 的選擇…（大型資料集可能需要一段時間）' : 'Evaluating the K choice… (may take a while on large datasets)';
             await tick();
             if (token !== window.__kDiagToken) return;
-            let data = computeInlierStandardized(parsedData);
+
+            // Evaluate the exact displayed solution for chosenK whenever available, so silhouette
+            // and stability are directly traceable to what the researcher sees on the dashboard.
+            const disp = window.__displayedClusterSolution;
+            const useDisplayed = !!(disp && disp.k === chosenK && disp.fingerprint === window.__datasetFingerprint
+                && disp.objective === getClusteringObjective()
+                && Array.isArray(disp.inlierStandardized) && Array.isArray(disp.labels)
+                && disp.inlierStandardized.length === disp.labels.length);
+
+            let data = useDisplayed ? disp.inlierStandardized : computeInlierStandardized(parsedData);
+            let displayedLabels = useDisplayed ? disp.labels : null;
             if (data.length > CLUSTER_FIT_SAMPLE) {
                 const idx = [...Array(data.length).keys()];
                 for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(seededRandom() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-                data = idx.slice(0, CLUSTER_FIT_SAMPLE).map(i => data[i]);
+                const sampleIdx = idx.slice(0, CLUSTER_FIT_SAMPLE);
+                data = sampleIdx.map(i => data[i]);
+                if (displayedLabels) displayedLabels = sampleIdx.map(i => displayedLabels[i]);
             }
             const n = data.length;
             if (n < 24) { el.innerHTML = ''; return; }
@@ -443,19 +519,20 @@
                 const savedSeed = _clusterSeed;
                 _clusterSeed = 1000 + k * 101;
                 try {
-                    const full = kmeansBestOf(data, k, 8);
-                    const sIdx = shuffled().slice(0, Math.min(1000, n)); // silhouette is O(n^2): subsample
-                    const sil = silhouetteScoreLocal(sIdx.map(i => data[i]), sIdx.map(i => full.assignments[i]));
+                    const isDisplayedK = (k === chosenK && displayedLabels);
+                    const fullAssignments = isDisplayedK ? displayedLabels : kmeansBestOf(data, k, 8).assignments;
+                    const sIdx = n > 1000 ? shuffled().slice(0, 1000) : [...Array(n).keys()]; // silhouette is O(n^2): subsample only above 1,000
+                    const sil = silhouetteScoreLocal(sIdx.map(i => data[i]), sIdx.map(i => fullAssignments[i]));
                     const aris = [];
                     for (let r = 0; r < 8; r++) {
                         const sub = shuffled().slice(0, Math.floor(n * 0.8));
                         const res = kmeansBestOf(sub.map(i => data[i]), k, 2);
                         const lab = data.map(p => { let b = 0, bd = Infinity; res.centroids.forEach((c, ci) => { const d = euclideanDist(p, c); if (d < bd) { bd = d; b = ci; } }); return b; });
-                        aris.push(adjustedRandIndex(full.assignments, lab));
+                        aris.push(adjustedRandIndex(fullAssignments, lab));
                     }
                     const mean = aris.reduce((x, y) => x + y, 0) / aris.length;
                     const sd = Math.sqrt(aris.reduce((x, y) => x + (y - mean) ** 2, 0) / aris.length);
-                    rows.push({ k, sil, mean, sd });
+                    rows.push({ k, sil, mean, sd, evaluatedDisplayed: !!isDisplayedK });
                 } finally { _clusterSeed = savedSeed; }
             }
             if (token !== window.__kDiagToken) return;
@@ -647,17 +724,29 @@
             return mask;
         }
 
-        // Valid respondents and the number of features actually used, after preprocessing.
-        function getDataAdequacy(list) {
+        // ==================== SINGLE PREPROCESSING PIPELINE ====================
+        // The ONE place that decides what goes into clustering. Both K-means (assignDynamicArchetypes)
+        // and the K check (runKChoiceCheck) use its output, so the readiness check and the clustering
+        // always see exactly the same data.
+        //   1. Feature screening: drop features answered by < 50% of respondents, or with no variation.
+        //   2. Respondent screening: keep respondents who answered >= 80% of the remaining features.
+        //   3. Missing-data handling: any remaining gaps among kept respondents are filled with that
+        //      feature's mean over kept respondents (z = 0 after scaling, i.e. neutral), instead of the
+        //      fixed 50 / 3.0 fill-ins used by extractClusterVector.
+        //   4. Scaling: z-score standardisation over kept respondents and kept features only.
+        function preprocessForClustering(list) {
             const n = list.length;
             const vectors = list.map(extractClusterVector);
             const masks = list.map(observedMask);
             const dTotal = vectors[0] ? vectors[0].length : 0;
+            const isObs = (i, j) => masks[i][j] !== false;
+
+            // 1. Feature screening
             const dropped = [], lowCoverage = [], usable = [];
             for (let j = 0; j < dTotal; j++) {
                 let obs = 0, sum = 0, sq = 0;
                 for (let i = 0; i < n; i++) {
-                    if (masks[i][j] === false) continue;
+                    if (!isObs(i, j)) continue;
                     const v = vectors[i][j]; obs++; sum += v; sq += v * v;
                 }
                 const cov = n ? obs / n : 0;
@@ -668,19 +757,73 @@
                 else if (variance < 1e-9) dropped.push({ j, label, reason: 'constant', coverage: cov });
                 else { usable.push(j); if (cov < QUALITY.respondentCompleteness) lowCoverage.push({ j, label, coverage: cov }); }
             }
-            let nValid = 0;
+
+            // 2. Respondent screening
+            const validIdx = [], excludedIdx = [];
             for (let i = 0; i < n; i++) {
-                if (!usable.length) break;
+                if (!usable.length) { excludedIdx.push(i); continue; }
                 let ans = 0;
-                for (const j of usable) if (masks[i][j] !== false) ans++;
-                if (ans / usable.length >= QUALITY.respondentCompleteness) nValid++;
+                for (const j of usable) if (isObs(i, j)) ans++;
+                (ans / usable.length >= QUALITY.respondentCompleteness ? validIdx : excludedIdx).push(i);
             }
-            return { nTotal: n, nValid, incomplete: n - nValid, dTotal, dEff: Math.max(1, usable.length), dropped, lowCoverage };
+
+            // 3. Missing-data handling (mean over kept respondents' real answers)
+            const fillMean = usable.map(j => {
+                let s = 0, c = 0;
+                for (const i of validIdx) if (isObs(i, j)) { s += vectors[i][j]; c++; }
+                return c ? s / c : 50;
+            });
+            let imputedCells = 0;
+            const imputedRows = new Set();
+            const rawFull = validIdx.map(i => {
+                const row = vectors[i].slice();
+                usable.forEach((j, u) => {
+                    if (!isObs(i, j)) { row[j] = fillMean[u]; imputedCells++; imputedRows.add(i); }
+                });
+                return row;
+            });
+
+            // 4. Scaling on the cleaned matrix only
+            const matrix = rawFull.map(row => usable.map(j => row[j]));
+            const scaled = (matrix.length && usable.length) ? standardizeMatrix(matrix) : { standardized: [], means: [], stds: [] };
+
+            const idOf = i => {
+                const a = list[i] || {};
+                const id = a.ID ?? a.id ?? a.Respondent_ID ?? a.RespondentID ?? a.respondentId;
+                return (id === undefined || id === null || id === '') ? i : id;
+            };
+            const adequacy = {
+                nTotal: n, nValid: validIdx.length, incomplete: excludedIdx.length,
+                dTotal, dEff: Math.max(1, usable.length), dropped, lowCoverage,
+                imputedCells, imputedRespondents: imputedRows.size
+            };
+            return {
+                vectors, usable, validIdx, excludedIdx,
+                validIds: validIdx.map(idOf), excludedIds: excludedIdx.map(idOf),
+                rawFull, matrix, standardized: scaled.standardized, means: scaled.means, stds: scaled.stds,
+                adequacy
+            };
+        }
+        window.preprocessForClustering = preprocessForClustering;
+
+        // DBSCAN outlier screening on the cleaned, standardised matrix. Positions refer to prep.validIdx.
+        function detectInliers(prep, options = {}) {
+            const S = prep.standardized;
+            if (!S.length) return { labels: [], inlierPos: [], outlierPos: [] };
+            const { eps, minPts } = calculateDBSCANParams(prep.adequacy.dEff, S.length, options);
+            const labels = runDBSCAN(S, eps, minPts);
+            const inlierPos = [], outlierPos = [];
+            labels.forEach((l, p) => (l === -1 ? outlierPos : inlierPos).push(p));
+            return { labels, inlierPos, outlierPos };
         }
 
-        // The gate: max(100, 10 x d) applied to VALID respondents and the features actually used.
-        function evaluateGate(list) {
-            const ad = getDataAdequacy(list);
+        function getDataAdequacy(list) {
+            return preprocessForClustering(list).adequacy;
+        }
+
+        // The gate: at least 100 VALID respondents (after the preprocessing above).
+        function evaluateGate(list, prep) {
+            const ad = (prep || preprocessForClustering(list)).adequacy;
             const eb = getEvidenceBasedMetrics(ad.nValid, ad.dEff);
             eb.adequacy = ad;
             window.__dataAdequacy = ad;
@@ -693,8 +836,9 @@
         function personaValidationKey(profileKey) {
             const sc = typeof getActiveJourneySchema === 'function' ? getActiveJourneySchema() : null;
             const k = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier').length;
-            const n = (typeof parsedData !== 'undefined' && parsedData) ? parsedData.length : 0;
-            return [(sc && sc.id) || '', k, n, profileKey].join('|');
+            const fp = window.__datasetFingerprint || String((typeof parsedData !== 'undefined' && parsedData) ? parsedData.length : 0);
+            const obj = getClusteringObjective();
+            return [(sc && sc.id) || '', getSchemaVersionHash(), fp, obj, k, profileKey].join('|');
         }
         function readPersonaValidationStore() {
             try { return JSON.parse(localStorage.getItem('qp_persona_validation') || '{}') || {}; } catch (e) { return {}; }
@@ -731,6 +875,15 @@
             const eb = window.__evidenceBasedStatus;
             if (!eb || typeof parsedData === 'undefined' || !parsedData || !parsedData.length) { host.innerHTML = ''; return; }
             const zh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            // Sync clustering objective selector labels with current language
+            const objLbl = document.getElementById('cluster-objective-label');
+            const objSel = document.getElementById('cluster-objective-select');
+            if (objLbl) objLbl.textContent = zh ? '分群方式' : 'Mode';
+            if (objSel) {
+                objSel.value = getClusteringObjective();
+                if (objSel.options[0]) objSel.options[0].textContent = zh ? '統計分群（無人數限制）' : 'Statistical (unconstrained)';
+                if (objSel.options[1]) objSel.options[1].textContent = zh ? '均衡人數（設計導向）' : 'Balanced sizes (design)';
+            }
             const ad = eb.adequacy || window.__dataAdequacy || { nTotal: eb.n, nValid: eb.n, incomplete: 0, dEff: eb.dims, dTotal: eb.dims, dropped: [], lowCoverage: [] };
             const blocked = !!window.__evidenceBasedBlocked;
             const explor = !!(window.__allowExploratoryClustering && !eb.passed);
@@ -758,6 +911,19 @@
                     : `Only ${ad.nValid} usable responses (need at least ${eb.requiredMin}). Collect at least ${need} more complete responses, or remove unused questions from your schema.`) + faqLink;
             }
 
+            // What the preprocessing set aside (same data the clustering uses)
+            const prepNotes = [];
+            if (ad.incomplete > 0) prepNotes.push(zh ? `${ad.incomplete} 份回覆因填答不完整（少於 80%）未納入分群` : `${ad.incomplete} incomplete responses (under 80% answered) were left out of grouping`);
+            if (ad.dropped && ad.dropped.length) {
+                const names = ad.dropped.map(d => esc(d.label)).join(zh ? '、' : ', ');
+                prepNotes.push(zh ? `${ad.dropped.length} 個題目因作答人數過少或答案全部相同而略過（${names}）` : `${ad.dropped.length} question${ad.dropped.length > 1 ? 's were' : ' was'} skipped because too few people answered or everyone gave the same answer (${names})`);
+            }
+            if (ad.imputedCells > 0) prepNotes.push(zh ? `其餘回覆中 ${ad.imputedCells} 個空白答案以該題平均值補上` : `${ad.imputedCells} blank answers in the remaining responses were filled with that question's average`);
+            const prepNote = prepNotes.length
+                ? `<div style="margin-top:6px; color:var(--text-muted);">${zh ? '資料整理：' : 'Data clean-up: '}${prepNotes.join(zh ? '；' : '; ')}${zh ? '。' : '.'}</div>`
+                : '';
+            q1Body += prepNote;
+
             // Q2: Are the discovered groups clear and repeatable?
             const cq = window.__clusterQuality, kv = window.__kChoiceVerdict;
             let q2Badge, q2Body;
@@ -766,6 +932,12 @@
                 q2Body = zh
                     ? '尚未分群（樣本不足）。請先補足第 1 題的樣本數，或開啟探索模式進行試算。'
                     : 'Not grouped yet. Meet the sample size above first, or enable Exploratory Mode for a pilot.';
+            } else if (window.__kCheckSkippedLarge) {
+                const curK = (cq && cq.k) ? cq.k : 5;
+                q2Badge = badge(null, zh ? '尚未執行' : 'Not run yet');
+                q2Body = zh
+                    ? `資料量超過 ${K_CHECK_AUTO_MAX.toLocaleString()} 筆，系統未自動執行 K 值評估以保持流暢。<a href="#" onclick="event.preventDefault(); runKChoiceCheck(${curK}, true)" style="color:var(--accent-primary); text-decoration:underline;">立即執行評估</a>`
+                    : `Not run automatically for datasets over ${K_CHECK_AUTO_MAX.toLocaleString()} responses to keep the page fast. <a href="#" onclick="event.preventDefault(); runKChoiceCheck(${curK}, true)" style="color:var(--accent-primary); text-decoration:underline;">Run K check now</a>`;
             } else if (!cq || !kv) {
                 q2Badge = badge(null, zh ? '檢查中' : 'Checking…');
                 q2Body = zh ? '正在比對各群組的區隔與穩定度…' : 'Testing group clarity and repeatability…';
@@ -852,7 +1024,7 @@
         function assignDynamicArchetypes(list, overrideK) {
             if (window.__kDiagSig) {
                 const sig = kDiagSignature();
-                if (sig[0] !== window.__kDiagSig[0] || list.length !== window.__kDiagSig[1]) {
+                if (sig.join('|') !== window.__kDiagSig.join('|')) {
                     const kd = document.getElementById('k-diagnostics-results');
                     if (kd) kd.innerHTML = '';
                     window.__kDiagSig = null;
@@ -860,10 +1032,25 @@
             }
             resetClusterSeed();
             if (!list || list.length === 0) return;
+            list.forEach(a => { delete a._notGroupedReason; });
 
-            const vectors = list.map(extractClusterVector);
-            const dims = vectors[0] ? vectors[0].length : 1;
-            const eb = evaluateGate(list);
+            // Single preprocessing pipeline: the gate and the clustering use the same cleaned data.
+            const prep = preprocessForClustering(list);
+            const datasetFp = computeDatasetFingerprint(list, prep);
+            window.__datasetFingerprint = datasetFp;
+            window.__displayedClusterSolution = null;
+            window.__clusterPreprocess = {
+                fingerprint: datasetFp,
+                objective: getClusteringObjective(),
+                validIds: prep.validIds,
+                excludedIds: prep.excludedIds,
+                usableFeatures: prep.usable.map(j => (CLUSTER_FEATURES[j] ? CLUSTER_FEATURES[j].label : `#${j + 1}`)),
+                droppedFeatures: prep.adequacy.dropped,
+                imputedCells: prep.adequacy.imputedCells,
+                imputedRespondents: prep.adequacy.imputedRespondents
+            };
+            const dFull = prep.adequacy.dTotal || 1;
+            const eb = evaluateGate(list, prep);
             window.__evidenceBasedStatus = eb;
             window.__clusterQuality = null;
 
@@ -882,38 +1069,47 @@
             }
             window.__evidenceBasedBlocked = false;
 
-            // Absolute computational floor (even in exploratory mode):
-            if (list.length < 10) {
+            // Absolute computational floor (even in exploratory mode), counted on valid respondents:
+            if (prep.validIdx.length < 10) {
                 list.forEach(agent => { agent.archetype = 'c0'; agent._dynamicClusterId = 0; });
                 window.__dynamicClusterProfiles = [{
                     id: 0, ordinal: 0, key: 'c0', label: 'All Respondents', color: CLUSTER_COLORS[0],
                     count: list.length, topFeatures: [], centroidRaw: null
                 }];
-                console.warn(`[Exploratory Mode] Only ${list.length} respondents -- below absolute computational floor (10), grouped as a single cohort.`);
+                console.warn(`[Exploratory Mode] Only ${prep.validIdx.length} valid respondents -- below absolute computational floor (10), grouped as a single cohort.`);
                 return;
             }
 
-            const { standardized, means, stds } = standardizeMatrix(vectors);
+            // DBSCAN outlier screening on the CLEANED, standardised matrix
+            const det = detectInliers(prep);
 
-            // DBSCAN Outlier Pre-filtering on standardized coordinates based on density and distribution
-            const { eps, minPts } = calculateDBSCANParams(dims, list.length);
-            const dbscanLabels = runDBSCAN(standardized, eps, minPts);
-
-            // Separate inliers and outliers
             const inliers = [];
-            const inlierVectors = [];
-            const inlierStandardized = [];
+            const inlierVectors = [];      // cleaned raw vectors (full length, aligned with CLUSTER_FEATURES)
+            const inlierStandardized = []; // cleaned standardised vectors (kept features only)
             const outliers = [];
+            const incomplete = [];
+            const notGroupedVectors = [];
 
-            list.forEach((agent, i) => {
-                if (dbscanLabels[i] === -1) {
+            prep.excludedIdx.forEach(i => {
+                const agent = list[i];
+                agent.archetype = 'outlier';
+                agent._dynamicClusterId = -1;
+                agent._notGroupedReason = 'incomplete';
+                incomplete.push(agent);
+                notGroupedVectors.push(prep.vectors[i]);
+            });
+            prep.validIdx.forEach((i, p) => {
+                const agent = list[i];
+                if (det.labels[p] === -1) {
                     agent.archetype = 'outlier';
                     agent._dynamicClusterId = -1;
+                    agent._notGroupedReason = 'outlier';
                     outliers.push(agent);
+                    notGroupedVectors.push(prep.rawFull[p]);
                 } else {
                     inliers.push(agent);
-                    inlierVectors.push(vectors[i]);
-                    inlierStandardized.push(standardized[i]);
+                    inlierVectors.push(prep.rawFull[p]);
+                    inlierStandardized.push(prep.standardized[p]);
                 }
             });
 
@@ -927,7 +1123,7 @@
                 inliers.forEach(agent => { agent.archetype = 'c0'; agent._dynamicClusterId = 0; });
                 k = 1;
                 labels = new Array(inliers.length).fill(0);
-                centroids = [new Array(vectors[0].length).fill(0)];
+                centroids = [new Array(prep.usable.length || 1).fill(0)];
             } else {
                 let result;
                 window.__clusterSampleNote = null;
@@ -941,7 +1137,7 @@
                         centroids: cents,
                         assignments: inlierStandardized.map(p => { let b = 0, bd = Infinity; for (let c = 0; c < cents.length; c++) { const d = euclideanDist(p, cents[c]); if (d < bd) { bd = d; b = c; } } return b; })
                     };
-                    window.__clusterSampleNote = { fit: CLUSTER_FIT_SAMPLE, total: list.length };
+                    window.__clusterSampleNote = { fit: CLUSTER_FIT_SAMPLE, total: inlierStandardized.length };
                     console.info(`[Dynamic Classification] ${inlierStandardized.length} inliers: K-means fitted on a ${CLUSTER_FIT_SAMPLE}-respondent sample, all respondents assigned to nearest centroid.`);
                 } else {
                     result = kmeansBestOf(inlierStandardized, k, inlierStandardized.length >= 500 ? 10 : 25);
@@ -957,8 +1153,17 @@
                 });
             }
 
+            // Record the exact displayed solution so K-check evaluates what the researcher sees
+            window.__displayedClusterSolution = {
+                k,
+                objective: getClusteringObjective(),
+                fingerprint: datasetFp,
+                inlierStandardized,
+                labels
+            };
+
             // Calculate cluster centroids and summaries
-            const clusterSums = Array.from({ length: k }, () => new Array(vectors[0].length).fill(0));
+            const clusterSums = Array.from({ length: k }, () => new Array(dFull).fill(0));
             const clusterCounts = new Array(k).fill(0);
             
             inlierVectors.forEach((v, i) => {
@@ -968,15 +1173,21 @@
             });
             const clusterAvgRaw = clusterSums.map((sums, c) => sums.map(s => s / (clusterCounts[c] || 1)));
 
-            // Order K-means clusters by ascending average SUP (index 5)
-            const sortDim = Math.min(5, (clusterAvgRaw[0] ? clusterAvgRaw[0].length - 1 : 0));
+            // Order K-means clusters by ascending mean across kept features (schema-independent)
+            const clusterOrderScore = c => {
+                const row = clusterAvgRaw[c];
+                if (!row || !row.length) return 0;
+                const idxs = (prep.usable && prep.usable.length) ? prep.usable : row.map((_, idx) => idx);
+                return idxs.reduce((sum, idx) => sum + (row[idx] || 0), 0) / idxs.length;
+            };
             const order = Array.from({ length: k }, (_, i) => i)
-                .sort((a, b) => ((clusterAvgRaw[a] ? clusterAvgRaw[a][sortDim] : 0) - (clusterAvgRaw[b] ? clusterAvgRaw[b][sortDim] : 0)));
+                .sort((a, b) => clusterOrderScore(a) - clusterOrderScore(b));
 
             const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
             const profiles = order.map((clusterId, ordinal) => {
                 const centroidStd = centroids[clusterId];
-                const ranked = centroidStd.map((z, d) => ({ d, z })).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
+                // Standardised centroids only cover the kept features: map back to CLUSTER_FEATURES indices.
+                const ranked = centroidStd.map((z, u) => ({ d: prep.usable[u], z })).sort((a, b) => Math.abs(b.z) - Math.abs(a.z));
                 const topFeatures = ranked.slice(0, 2).map(r => ({
                     label: CLUSTER_FEATURES[r.d] ? CLUSTER_FEATURES[r.d].label : (isZh ? `維度 ${r.d}` : `dim ${r.d}`),
                     direction: r.z >= 0 ? (isZh ? '高' : 'High') : (isZh ? '低' : 'Low')
@@ -996,17 +1207,27 @@
                 };
             });
 
-            // Append DBSCAN Outlier Profile if outliers exist
-            if (outliers.length > 0) {
+            // Append a "not grouped" profile for DBSCAN outliers and respondents screened out as incomplete
+            const notGrouped = outliers.length + incomplete.length;
+            if (notGrouped > 0) {
+                const ngAvg = new Array(dFull).fill(0);
+                notGroupedVectors.forEach(v => v.forEach((val, d) => { ngAvg[d] += val / notGroupedVectors.length; }));
+                const ngLabel = (outliers.length && incomplete.length)
+                    ? (isZh ? '未分群（離群值與不完整回覆）' : 'Not grouped (outliers & incomplete responses)')
+                    : incomplete.length
+                        ? (isZh ? '未分群（不完整回覆）' : 'Not grouped (incomplete responses)')
+                        : (isZh ? '低密度／離群值' : 'Low Density / Outliers');
                 profiles.push({
                     id: -1,
                     key: 'outlier',
                     ordinal: profiles.length,
-                    label: isZh ? '低密度／離群值' : 'Low Density / Outliers',
+                    label: ngLabel,
                     color: '#8c8c8c',
-                    count: outliers.length,
+                    count: notGrouped,
+                    outlierCount: outliers.length,
+                    incompleteCount: incomplete.length,
                     topFeatures: [{ direction: isZh ? '低' : 'Low', label: isZh ? '一致性／密度' : 'Conformity / Density' }],
-                    centroidRaw: new Array(vectors[0].length).fill(2.5) // default mid value
+                    centroidRaw: ngAvg
                 });
             }
 
@@ -1018,8 +1239,9 @@
                 const minSize = Math.max(QUALITY.minClusterAbs, Math.ceil(QUALITY.minClusterShare * inliers.length));
                 profiles.forEach(p => { p.belowMinSize = (p.key !== 'outlier' && k2 > 1 && p.count < minSize); });
                 window.__clusterQuality = {
-                    k: k2, inliers: inliers.length, outliers: outliers.length,
-                    outlierShare: list.length ? outliers.length / list.length : 0,
+                    k: k2, inliers: inliers.length, outliers: outliers.length, incomplete: incomplete.length,
+                    // outlier share is measured among VALID respondents (incomplete ones were screened out earlier)
+                    outlierShare: prep.validIdx.length ? outliers.length / prep.validIdx.length : 0,
                     minSize,
                     small: profiles.filter(p => p.belowMinSize).map(p => ({ key: p.key, count: p.count, label: (isZh ? '分群 ' : 'Cluster ') + (p.ordinal + 1) }))
                 };
@@ -1051,8 +1273,8 @@
             if (slider) slider.value = k;
             if (sliderVal) sliderVal.textContent = k;
 
-            const outlierPct = list.length > 0 ? ((outliers.length / list.length) * 100).toFixed(1) : '0.0';
-            console.info(`[Dynamic Classification] ${list.length} respondents processed. Inliers: ${inliers.length} clustered into ${k} K-means groups. Outliers / Noise: ${outliers.length} (${outlierPct}%) identified based on density and distribution via DBSCAN.`);
+            const outlierPct = prep.validIdx.length > 0 ? ((outliers.length / prep.validIdx.length) * 100).toFixed(1) : '0.0';
+            console.info(`[Dynamic Classification] ${list.length} respondents; ${prep.validIdx.length} valid after preprocessing (${incomplete.length} incomplete set aside, ${prep.adequacy.dropped.length} features dropped, ${prep.adequacy.imputedCells} gaps filled). Inliers: ${inliers.length} clustered into ${k} K-means groups on ${prep.usable.length} features. Outliers: ${outliers.length} (${outlierPct}% of valid) via DBSCAN.`);
         }
 
         let lastClusterResult = null;

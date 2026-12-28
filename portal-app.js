@@ -1313,8 +1313,9 @@ window.activeSection = activeSection;
         function getPersonaDisplayInfo(key) {
             const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
             if (key === 'outlier') {
+                const ngProfile = (window.__dynamicClusterProfiles || []).find(p => p.key === 'outlier');
                 return {
-                    name: isZh ? '離群值與雜訊點' : 'Outliers & Noise',
+                    name: (ngProfile && ngProfile.label) || (isZh ? '離群值與雜訊點' : 'Outliers & Noise'),
                     avatar: '🕵️',
                     role: isZh ? '非典型／孤立特徵輪廓' : 'Atypical / Isolated Profiles',
                     desc: '',
@@ -1381,13 +1382,23 @@ window.activeSection = activeSection;
                 exp: profile.exp || '-', 
                 customers: profile.customers || '-',
                 badges: profile.badges || '',
-                skills: {
-                    device: profile.centroidRaw ? Math.round(profile.centroidRaw[0]) : 50,
-                    knowledge: profile.centroidRaw ? Math.round(profile.centroidRaw[1]) : 50,
-                    salesPitch: profile.centroidRaw ? Math.round(profile.centroidRaw[2]) : 50,
-                    customerRelations: profile.centroidRaw ? Math.round(profile.centroidRaw[3]) : 50,
-                    digitalTools: profile.centroidRaw ? Math.round(profile.centroidRaw[4]) : 50
-                },
+                skills: (function () {
+                    const byKey = (k, fallbackIdx) => {
+                        if (!profile.centroidRaw) return 50;
+                        if (typeof CLUSTER_FEATURES !== 'undefined' && Array.isArray(CLUSTER_FEATURES)) {
+                            const idx = CLUSTER_FEATURES.findIndex(f => f && f.key === k);
+                            if (idx >= 0 && profile.centroidRaw[idx] !== undefined) return Math.round(profile.centroidRaw[idx]);
+                        }
+                        return profile.centroidRaw[fallbackIdx] !== undefined ? Math.round(profile.centroidRaw[fallbackIdx]) : 50;
+                    };
+                    return {
+                        device: byKey('Skill_Device', 0),
+                        knowledge: byKey('Skill_Knowledge', 1),
+                        salesPitch: byKey('Skill_Sales_Pitch', 2),
+                        customerRelations: byKey('Skill_Customer_Relations', 3),
+                        digitalTools: byKey('Skill_Digital_Tools', 4)
+                    };
+                })(),
                 work: [20, 20, 20, 20, 20],
                 contradiction: isZh ? '依據本客群受訪者之填答數據即時計算（請見下方關鍵字分析）。' : 'Computed from this cluster\'s actual survey responses -- see the gap/contradiction word cloud below.',
                 needs: [], pains: [], journey: [],
@@ -1983,7 +1994,8 @@ window.activeSection = activeSection;
             modal.style.display = 'none';
         }
 
-        function resetCurrentSchemaToDefault(domain) {
+        function resetCurrentSchemaToDefault(domain, opts) {
+            opts = opts || {};
             domain = domain || currentJourneyDomain || 'agent';
             try {
                 localStorage.removeItem(`custom_journey_schema_${domain}`);
@@ -2050,11 +2062,15 @@ window.activeSection = activeSection;
             if (typeof updateAgentDropdown === 'function') updateAgentDropdown();
             if (typeof renderAll === 'function') renderAll();
 
-            showPlatformNotification(
-                (currentLang === 'zh')
-                    ? '✓ 已成功恢復為原始問卷數據 (Questionnaire_Synthetic_Responses.csv，共 2,500 筆) 與預設架構！'
-                    : '✓ Successfully restored original platform data (Questionnaire_Synthetic_Responses.csv, 2,500 responses) & default schema!'
-            );
+            // The Schema Designer shows its own confirmation toast, so it calls this with { silent: true }.
+            if (!opts.silent) {
+                const nRows = (parsedData && parsedData.length) ? parsedData.length.toLocaleString() : '0';
+                showPlatformNotification(
+                    (currentLang === 'zh')
+                        ? `✓ 已還原為原始範本與示範數據（共 ${nRows} 筆）`
+                        : `✓ Restored the original template and demo data (${nRows} responses)`
+                );
+            }
         }
         window.resetCurrentSchemaToDefault = resetCurrentSchemaToDefault;
         window.restoreOriginalDataset = function() {
@@ -6189,21 +6205,25 @@ window.activeSection = activeSection;
         function renderDemographics() {
             const panelAnalytics = document.getElementById('demographic-panel');
             const panelPersonas = document.getElementById('demographic-panel-personas');
-            
-            const panels = [panelPersonas, panelAnalytics].filter(Boolean);
-            if (!panels.length) return;
-            
-            if (panelPersonas) panelPersonas.style.display = 'block';
-            if (panelAnalytics) panelAnalytics.style.display = 'block';
-            
-            const activeGroupAgents = getActiveGroupAgents();
+            if (!panelPersonas && !panelAnalytics) return;
+            if (panelPersonas) {
+                panelPersonas.style.display = 'block';
+                renderDemographicsInto(panelPersonas, getActiveGroupAgents());
+            }
+            if (panelAnalytics) {
+                panelAnalytics.style.display = 'block';
+                // Analytics & DB always shows overall demographics across all respondents
+                renderDemographicsInto(panelAnalytics, parsedData || []);
+            }
+        }
+
+        function renderDemographicsInto(container, activeGroupAgents) {
+            if (!container) return;
             const total = activeGroupAgents.length;
             const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
             
             if (total === 0) {
-                panels.forEach(container => {
-                    container.innerHTML = `<div style="text-align:center; padding:1.5rem; color:var(--text-muted); font-size:var(--fs-small);">${isZh ? '此群體沒有人口統計資料' : 'No demographic data for this group'}</div>`;
-                });
+                container.innerHTML = `<div style="text-align:center; padding:1.5rem; color:var(--text-muted); font-size:var(--fs-small);">${isZh ? '此群體沒有人口統計資料' : 'No demographic data for this group'}</div>`;
                 return;
             }
 
@@ -6419,9 +6439,7 @@ window.activeSection = activeSection;
                 </div>
             `;
 
-            panels.forEach(container => {
-                container.innerHTML = renderedHtml;
-            });
+            container.innerHTML = renderedHtml;
         }
 
         // Generate 70 Default Mock records on startup to pre-populate charts
