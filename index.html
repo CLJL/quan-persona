@@ -79,7 +79,7 @@
     <link rel="alternate" hreflang="en" href="https://quan-persona.netlify.app/">
     <link rel="alternate" hreflang="zh-Hant" href="https://quan-persona.netlify.app/zh/">
     <link rel="alternate" hreflang="x-default" href="https://quan-persona.netlify.app/">
-    <!-- Early language pre-activation to prevent FOUC / flash of English -->
+    <!-- Early language pre-activation to prevent FOUC (English default at root; /zh/ or ?lang=zh for Chinese) -->
     <script>
     (function () {
         try {
@@ -87,7 +87,7 @@
             var params = new URLSearchParams(window.location.search);
             var langParam = params.get('lang');
             var stored = isZhPath ? 'zh' : (langParam || localStorage.getItem('portal_lang'));
-            var isZh = stored ? (stored === 'zh') : ((navigator.language || '').toLowerCase().indexOf('zh') === 0);
+            var isZh = (stored === 'zh');
             if (isZhPath) { try { localStorage.setItem('portal_lang', 'zh'); } catch (e) {} }
             document.documentElement.setAttribute('data-lang', isZh ? 'zh' : 'en');
             document.documentElement.lang = isZh ? 'zh-Hant' : 'en';
@@ -769,121 +769,9 @@
     </div>
     </div>
 
-    <!-- COMMERCIAL VIDEO MODAL -->
-    <!-- LANDING LANGUAGE GATE: choose English / 繁體中文, then the matching video plays (skipped if direct section or internal visit) -->
-    <div id="lang-gate" role="dialog" aria-modal="true" aria-labelledby="lang-gate-title" style="display: none;">
-        <div class="lang-gate-card">
-            <img class="lang-gate-logo" id="lang-gate-logo" alt="quan-persona">
-            <div class="lang-gate-brand">quan-persona</div>
-            <h2 id="lang-gate-title">
-                <span class="lang-gate-title-en">Choose your language</span>
-                <span class="lang-gate-title-zh">選擇語言</span>
-            </h2>
-            <p class="lang-gate-sub">
-                <span class="lang-gate-sub-en">The introduction video will play in your language.</span>
-                <span class="lang-gate-sub-zh">介紹影片將以你選擇的語言播放。</span>
-            </p>
-            <div class="lang-gate-actions">
-                <button type="button" class="lang-gate-btn" data-lang="en" onclick="chooseLandingLang('en')">
-                    <span class="lang-gate-main">English</span>
-                    <span class="lang-gate-sub-zh">英文</span>
-                    <span class="lang-gate-note">Watch the video in English</span>
-                </button>
-                <button type="button" class="lang-gate-btn" data-lang="zh" lang="zh-Hant" onclick="chooseLandingLang('zh')">
-                    <span class="lang-gate-main">Traditional Chinese</span>
-                    <span class="lang-gate-sub-zh">繁體中文</span>
-                    <span class="lang-gate-note">以繁體中文觀看影片</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script>
-    /* Language screen is shown ONLY for first-time direct landing visitors without an existing session or direct target.
-       When visiting from About Us, FAQ, or clicking Persona/Journey/Analytics (#personas, etc.), skip the language screen directly. */
-    (function () {
-        var g = document.getElementById('lang-gate');
-        var hash = (window.location.hash || '').replace('#', '');
-        var params = new URLSearchParams(window.location.search);
-        var ref = (document.referrer || '').toLowerCase();
-        var fromInternal = ref.indexOf('about') !== -1 || ref.indexOf('faq') !== -1;
-        var hasDirectTarget = ['personas', 'journeys', 'analytics'].indexOf(hash) !== -1 ||
-                              params.has('section') || params.has('open') || params.has('startTour') || params.has('startRoute') ||
-                              params.has('downloadTemplate') || params.has('restoreDefault') || params.has('uploaded') ||
-                              params.get('skipLanding') === '1';
-
-        if (params.has('langGate') && g) {
-            var l0 = document.getElementById('lang-gate-logo'), m0 = document.querySelector('.brand-mark');
-            if (l0 && m0 && !l0.getAttribute('src')) l0.src = m0.src;
-            g.style.display = 'flex';
-            void g.offsetWidth;
-            g.classList.add('show');
-            document.body.style.overflow = 'hidden';
-            return;
-        }
-
-        if (hasDirectTarget || fromInternal) {
-            window.__skipLandingGate = true;
-            window.__skipLandingVideo = true;
-            if (g) {
-                g.classList.remove('show');
-                g.style.display = 'none';
-            }
-            document.body.style.overflow = '';
-            return;
-        }
-
-        // Always show the language selection gate on landing, regardless of prior language choice
-        if (g) {
-            var l = document.getElementById('lang-gate-logo'), m = document.querySelector('.brand-mark');
-            if (l && m && !l.getAttribute('src')) l.src = m.src;
-            g.style.display = 'flex';
-            void g.offsetWidth;
-            g.classList.add('show');
-            document.body.style.overflow = 'hidden';
-        }
-        window.__pendingLang = null;
-        window.openLanguageGate = function () {
-            if (!g) return;
-            var l = document.getElementById('lang-gate-logo'), m = document.querySelector('.brand-mark');
-            if (l && m && !l.getAttribute('src')) l.src = m.src;
-            g.style.display = 'flex';
-            void g.offsetWidth;
-            g.classList.add('show');
-            document.body.style.overflow = 'hidden';
-        };
-        window.chooseLandingLang = function (lang) {
-            lang = (lang === 'zh') ? 'zh' : 'en';
-            window.__pendingLang = lang;
-            try {
-                localStorage.setItem('portal_lang', lang);
-            } catch (e) {}
-            try {
-                var dataScript = (lang === 'zh') ? 'survey_data_zh_2500.js?v=20261113c' : 'survey_data_2500.js?v=20261113c';
-                var scriptId = (lang === 'zh') ? 'survey-data-zh-script' : 'survey-data-en-script';
-                if (!document.getElementById(scriptId)) {
-                    var sc = document.createElement('script');
-                    sc.id = scriptId;
-                    sc.src = dataScript;
-                    sc.async = true;
-                    document.head.appendChild(sc);
-                }
-            } catch (e) {}
-            var skip = false; try { skip = localStorage.getItem('quan_persona_dont_show_video') === 'true'; } catch (e) {}
-            if (g) {
-                g.classList.remove('show');
-                setTimeout(function () { g.style.display = 'none'; }, 300);
-            }
-            document.body.style.overflow = '';
-            // Before the app has loaded: start video straight away if not skipped; app picks up choice when ready
-            if (!skip && window.__qpEarlyOpen && window.__qpEarlyOpen(lang)) return;
-        };
-    })();
-    </script>
-
+    <!-- COMMERCIAL VIDEO MODAL (opens directly in English by default; /zh/ plays Chinese) -->
     <div class="modal-overlay" id="commercial-video-modal" style="z-index: 10005; display: none;" role="dialog" aria-modal="true" aria-label="quan-persona Video">
         <div class="commercial-modal-content" onclick="event.stopPropagation()">
-            <button type="button" class="commercial-modal-close-btn" id="btn-close-commercial-modal" onclick="closeCommercialModal()" aria-label="Close" title="Close">&times;</button>
             <div class="commercial-video-wrapper">
                 <video id="commercial-video-player" controls playsinline preload="metadata">
                     Your browser does not support the video tag.
@@ -894,14 +782,14 @@
                     </svg>
                 </button>
             </div>
-            <!-- Option below video (shown after video finishes) -->
-            <div class="commercial-footer-actions" id="commercial-footer-actions" style="display: none;">
+            <!-- Footer controls: Never show again checkbox + Skip button -->
+            <div class="commercial-footer-actions" id="commercial-footer-actions" style="display: flex;">
                 <label class="dont-show-option" for="chk-dont-show-video">
                     <input type="checkbox" id="chk-dont-show-video" onchange="toggleDontShowVideo(this.checked)">
-                    <span id="lbl-dont-show-video">Don’t show the video again</span>
+                    <span id="lbl-dont-show-video">Never show again</span>
                 </label>
                 <button type="button" class="btn-continue-tour" id="btn-continue-tour" onclick="closeCommercialModal()">
-                    <span id="lbl-continue-tour">Explore the platform &rarr;</span>
+                    <span id="lbl-continue-tour">Skip</span>
                 </button>
             </div>
         </div>
@@ -910,6 +798,7 @@
     <script>
     /* Full 1080p HD web-optimised video (fast-start stream with moov atom at beginning) */
     (function () {
+        window.__skipLandingGate = true;
         window.__qpVideoSrc = function (lang) {
             return (lang === 'zh')
                 ? 'assets/quan-persona_commercial_zh_1080p_web.mp4'
@@ -919,9 +808,8 @@
             try {
                 if (/^\/zh(\/|$)/i.test(location.pathname || '')) return 'zh';
                 var l = new URLSearchParams(location.search).get('lang'); if (l) return /^(zh|mandarin)/i.test(l) ? 'zh' : 'en';
-                var s = localStorage.getItem('portal_lang'); if (s) return s === 'zh' ? 'zh' : 'en';
             } catch (e) {}
-            return ((navigator.language || '').toLowerCase().indexOf('zh') === 0) ? 'zh' : 'en';
+            return 'en';
         }
         window.__qpGuess = guess;
         window.__qpSetVideo = function (lang) {
@@ -932,41 +820,6 @@
             p.setAttribute('data-lang', lang); p.preload = 'metadata'; p.src = window.__qpVideoSrc(lang);
             return p;
         };
-
-        // Landing check: only skip landing video/gate if user explicitly checked "Don't show video again"
-        // OR navigated with direct target/hash OR from internal portal pages (about/faq)
-        var hash = (window.location.hash || '').replace('#', '');
-        var urlParams = new URLSearchParams(window.location.search);
-        var ref = (document.referrer || '').toLowerCase();
-        var fromInternal = ref.indexOf('about') !== -1 || ref.indexOf('faq') !== -1;
-        var hasDirectTarget = ['personas', 'journeys', 'analytics'].indexOf(hash) !== -1 ||
-                              urlParams.has('section') || urlParams.has('open') || urlParams.has('startTour') || urlParams.has('startRoute') ||
-                              urlParams.has('downloadTemplate') || urlParams.has('restoreDefault') || urlParams.has('uploaded') ||
-                              urlParams.get('skipLanding') === '1';
-        var dontShowVideo = false;
-        try {
-            dontShowVideo = (localStorage.getItem('quan_persona_dont_show_video') === 'true');
-        } catch (e) {}
-
-        if (hasDirectTarget || fromInternal) {
-            window.__skipLandingGate = true;
-            window.__skipLandingVideo = true;
-            var gate = document.getElementById('lang-gate');
-            if (gate) { gate.style.display = 'none'; gate.classList.remove('show'); }
-        } else {
-            var initLang = guess();
-            window.__qpSetVideo(initLang);
-            try {
-                var earlyScriptId = (initLang === 'zh') ? 'survey-data-zh-script' : 'survey-data-en-script';
-                if (!document.getElementById(earlyScriptId)) {
-                    var sc = document.createElement('script');
-                    sc.id = earlyScriptId;
-                    sc.src = (initLang === 'zh') ? 'survey_data_zh_2500.js?v=20261113c' : 'survey_data_2500.js?v=20261113c';
-                    sc.async = true;
-                    document.head.appendChild(sc);
-                }
-            } catch (e) {}
-        }
 
         function spin(p) {
             var w = p.parentNode, sp = document.getElementById('commercial-loading');
@@ -980,18 +833,26 @@
             var hide = function () { sp.style.display = 'none'; ['playing', 'loadeddata', 'canplay', 'pause', 'error', 'ended'].forEach(function (n) { p.removeEventListener(n, hide); }); };
             ['playing', 'loadeddata', 'canplay', 'pause', 'error', 'ended'].forEach(function (n) { p.addEventListener(n, hide); });
         }
+
         window.__qpEarlyOpen = function (lang) {
-            var m = document.getElementById('commercial-video-modal'), p = window.__qpSetVideo(lang), g = document.getElementById('lang-gate');
+            var m = document.getElementById('commercial-video-modal'), p = window.__qpSetVideo(lang);
             if (!m || !p) return false;
             window.__qpEarly = true;
             window.__commercialHasOpened = true;
-            if (g) { g.classList.remove('show'); setTimeout(function () { g.style.display = 'none'; }, 300); }
+            var isZh = (lang === 'zh');
+            var lblNever = document.getElementById('lbl-dont-show-video');
+            var lblSkip = document.getElementById('lbl-continue-tour');
+            if (lblNever) lblNever.textContent = isZh ? '不再顯示' : 'Never show again';
+            if (lblSkip) lblSkip.textContent = isZh ? '略過' : 'Skip';
+            var footer = document.getElementById('commercial-footer-actions');
+            if (footer) footer.style.display = 'flex';
             m.style.display = 'flex'; void m.offsetWidth; m.classList.add('active');
             document.body.style.overflow = 'hidden';
             spin(p); p.muted = false; p.volume = 1.0;
             var r = p.play();
             if (r && r.catch) {
                 r.catch(function () {
+                    // Fallback to muted autoplay if browser blocks unmuted autoplay, or show play button
                     try { p.pause(); } catch (e) {}
                     var sp = document.getElementById('commercial-loading');
                     if (sp) sp.style.display = 'none';
@@ -1001,6 +862,39 @@
             }
             return true;
         };
+
+        // Landing check: skip video if user checked "Never show again", or navigated with direct target/hash or from internal pages
+        var hash = (window.location.hash || '').replace('#', '');
+        var urlParams = new URLSearchParams(window.location.search);
+        var ref = (document.referrer || '').toLowerCase();
+        var fromInternal = ref.indexOf('about') !== -1 || ref.indexOf('faq') !== -1;
+        var hasDirectTarget = ['personas', 'journeys', 'blueprint', 'analytics'].indexOf(hash) !== -1 ||
+                              urlParams.has('section') || urlParams.has('open') || urlParams.has('startTour') || urlParams.has('startRoute') ||
+                              urlParams.has('downloadTemplate') || urlParams.has('restoreDefault') || urlParams.has('uploaded') ||
+                              urlParams.get('skipLanding') === '1';
+        var dontShowVideo = false;
+        try {
+            dontShowVideo = (localStorage.getItem('quan_persona_dont_show_video') === 'true');
+        } catch (e) {}
+
+        var initLang = guess();
+        try {
+            var earlyScriptId = (initLang === 'zh') ? 'survey-data-zh-script' : 'survey-data-en-script';
+            if (!document.getElementById(earlyScriptId)) {
+                var sc = document.createElement('script');
+                sc.id = earlyScriptId;
+                sc.src = (initLang === 'zh') ? 'survey_data_zh_2500.js?v=20261113c' : 'survey_data_2500.js?v=20261113c';
+                sc.async = true;
+                document.head.appendChild(sc);
+            }
+        } catch (e) {}
+
+        if (hasDirectTarget || fromInternal || dontShowVideo) {
+            window.__skipLandingVideo = true;
+        } else {
+            window.__qpEarlyOpen(initLang);
+        }
+
         // Closing the video before the app has loaded: remembered, and finished by the app as soon as it is ready
         window.closeCommercialModal = function () {
             if (window.__videoAutoAdvanceTimer) {
@@ -1013,8 +907,7 @@
             if (m) { m.classList.remove('active'); m.style.display = 'none'; }
             document.body.style.overflow = '';
 
-            // If users close the video window and data is still loading, show loading overlay so users know it's loading
-            var isZh = (window.__pendingLang === 'zh' || (!window.__pendingLang && (/^\/zh(\/|$)/i.test(window.location.pathname || '') || localStorage.getItem('portal_lang') === 'zh' || (navigator.language || '').toLowerCase().indexOf('zh') !== -1)));
+            var isZh = (initLang === 'zh');
             var isDataLoaded = isZh ? (typeof PRE_LOADED_DATA_ZH !== 'undefined' && PRE_LOADED_DATA_ZH.length > 0)
                                     : (typeof PRE_LOADED_DATA !== 'undefined' && PRE_LOADED_DATA.length > 0);
             if (!isDataLoaded || !window.__platformDataInitialized) {
@@ -1030,9 +923,6 @@
                 }
             }
         };
-        Array.prototype.slice.call(document.querySelectorAll('#lang-gate .lang-gate-btn')).forEach(function (b) {
-            ['pointerenter', 'touchstart', 'focus'].forEach(function (n) { b.addEventListener(n, function () { if (!window.__qpEarly) window.__qpSetVideo(b.getAttribute('data-lang')); }, { passive: true }); });
-        });
     })();
     </script>
 

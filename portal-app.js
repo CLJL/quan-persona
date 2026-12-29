@@ -120,7 +120,6 @@
                 if (l) return (l.toLowerCase().startsWith('zh') || l.toLowerCase() === 'mandarin') ? 'zh' : 'en';
                 const saved = localStorage.getItem('portal_lang');
                 if (saved) return saved === 'zh' ? 'zh' : 'en';
-                if (navigator.language && navigator.language.toLowerCase().startsWith('zh')) return 'zh';
             } catch (e) {}
             return 'en';
         }
@@ -10492,7 +10491,14 @@ window.activeSection = activeSection;
             const modal = document.getElementById('commercial-video-modal');
             const player = document.getElementById('commercial-video-player');
             const footer = document.getElementById('commercial-footer-actions');
-            if (footer) footer.style.display = 'none';
+            const isZhNow = (typeof currentLang !== 'undefined' && currentLang === 'zh');
+            if (footer) {
+                footer.style.display = 'flex';
+                const lblNever = document.getElementById('lbl-dont-show-video');
+                const lblSkip = document.getElementById('lbl-continue-tour');
+                if (lblNever) lblNever.textContent = isZhNow ? '不再顯示' : 'Never show again';
+                if (lblSkip) lblSkip.textContent = isZhNow ? '略過' : 'Skip';
+            }
 
             if (!modal) return;
             const isAlreadyActive = modal.classList.contains('active') || modal.style.display === 'flex';
@@ -10995,17 +11001,10 @@ window.activeSection = activeSection;
                 dontShow = (localStorage.getItem('quan_persona_dont_show_video') === 'true');
             } catch (e) {}
 
-            // Landing rule: only bypass the landing gate & video if:
-            // 1. User navigated with a direct section target / query action (e.g. #personas, ?section=journeys)
-            // 2. Navigated from internal portal pages (About Us, FAQ)
-            if (window.__skipLandingGate || hasDirectTarget || fromInternal) {
+            // Landing rule: skip video if user checked "Never show again", navigated with a direct target, or came from About/FAQ
+            if (dontShow || window.__skipLandingVideo || hasDirectTarget || fromInternal) {
                 window.__skipLandingGate = true;
                 window.__skipLandingVideo = true;
-                const gate = document.getElementById('lang-gate');
-                if (gate) {
-                    gate.classList.remove('show');
-                    gate.style.display = 'none';
-                }
                 document.body.style.overflow = '';
                 whenDataReady(function () {
                     if (typeof initPlatformData === 'function') initPlatformData();
@@ -11013,34 +11012,22 @@ window.activeSection = activeSection;
                 return;
             }
 
-            if (window.__pendingLang) {
-                currentLang = window.__pendingLang;
-                window.currentLang = window.__pendingLang;
-            } else {
-                const initLang = detectInitialLanguage();
-                if (initLang === 'zh') {
-                    currentLang = 'zh';
-                    window.currentLang = 'zh';
-                }
-            }
-
+            const initLang = detectInitialLanguage();
+            currentLang = initLang;
+            window.currentLang = initLang;
             window.__skipLandingVideo = false;
 
             // If video has already been opened by early script or is currently open, keep it playing and pre-warm data
             const modal = document.getElementById('commercial-video-modal');
             const isVideoActive = modal && (modal.classList.contains('active') || modal.style.display === 'flex');
             if (isVideoActive || window.__commercialHasOpened) {
-                const gate = document.getElementById('lang-gate');
-                if (gate) {
-                    gate.classList.remove('show');
-                    gate.style.display = 'none';
-                }
                 triggerBackgroundWarmup();
                 return;
             }
 
-            // Always show language selection gate on landing, regardless of prior choice
-            showLangGate();
+            // Open the intro video directly (English by default at root; Chinese on /zh/)
+            openCommercialModal(true);
+            triggerBackgroundWarmup();
 
             Array.prototype.slice.call(document.querySelectorAll('#lang-gate .lang-gate-btn')).forEach(function (b) {
                 const l = b.getAttribute('data-lang');
