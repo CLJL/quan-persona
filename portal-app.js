@@ -684,6 +684,10 @@ window.activeSection = activeSection;
                 updateClusterFeatures();
                 assignDynamicArchetypes(parsedData);
                 runClusterDiscovery();
+                const realProfs = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier');
+                if (realProfs.length > 0 && activeSection !== 'analytics' && activeSection !== 'blueprint') {
+                    activePersona = realProfs[0].key;
+                }
             } else {
                 updateClusterFeatures();
             }
@@ -740,6 +744,8 @@ window.activeSection = activeSection;
                 renderPersonaView();
             } else if (activeSection === 'journeys') {
                 renderJourneyView();
+            } else if (activeSection === 'blueprint') {
+                renderBlueprintView();
             } else if (activeSection === 'analytics') {
                 renderAnalyticsView();
             }
@@ -869,6 +875,8 @@ window.activeSection = activeSection;
                 renderPersonaView();
             } else if (activeSection === 'journeys') {
                 renderJourneyView();
+            } else if (activeSection === 'blueprint') {
+                renderBlueprintView();
             } else if (activeSection === 'analytics') {
                 renderAnalyticsView();
             }
@@ -5811,6 +5819,8 @@ window.activeSection = activeSection;
                 renderPersonaView();
             } else if (activeSection === 'journeys') {
                 renderJourneyView();
+            } else if (activeSection === 'blueprint') {
+                renderBlueprintView();
             } else if (activeSection === 'analytics') {
                 renderAnalyticsView();
             }
@@ -8529,6 +8539,8 @@ window.activeSection = activeSection;
                 renderPersonaView();
             } else if (activeSection === 'journeys') {
                 renderJourneyView();
+            } else if (activeSection === 'blueprint') {
+                renderBlueprintView();
             } else if (activeSection === 'analytics') {
                 renderAnalyticsView();
             }
@@ -10581,6 +10593,8 @@ window.activeSection = activeSection;
 
             // If platform data is already warm and initialized, transition immediately without loading overlay
             if (window.__platformDataInitialized && parsedData && parsedData.length >= 100) {
+                const realProfs = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier');
+                if (realProfs.length > 0) activePersona = realProfs[0].key;
                 if (typeof switchMainSection === 'function') {
                     switchMainSection('personas');
                 }
@@ -10634,7 +10648,9 @@ window.activeSection = activeSection;
                     }
                 }
 
-                // When users close the video, it goes directly to the tutorial:
+                // When users close the video, land on Persona Dashboard at Cluster 1:
+                const realProfs = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier');
+                if (realProfs.length > 0) activePersona = realProfs[0].key;
                 if (typeof switchMainSection === 'function') {
                     switchMainSection('personas');
                 }
