@@ -507,12 +507,9 @@
         return !!((g && g.classList.contains('show')) || (v && v.classList.contains('active')) || (tr && tr.style.display !== 'none' && tr.style.display !== '') || (chooser && chooser.style.display !== 'none') || route);
     }
     function refreshChip() {
-        if (!chip) return; const x = T();
-        const hide = S.dontShowAgain || blocked();
-        if (hide) { chip.style.display = 'none'; if (panel && (blocked() || S.dontShowAgain)) panel.style.display = 'none'; return; }
-        const n = doneCount();
-        chip.innerHTML = '<span class="qps-dot" aria-hidden="true"></span><span>' + x.chip + ' &middot; ' + n + '/' + ITEMS.length + '</span>';
-        chip.style.display = 'inline-flex';
+        // Floating "Getting started" pill removed; tutorial is accessed via the top-right doctoral cap icon (#tour-btn).
+        if (chip) chip.style.display = 'none';
+        if (panel && blocked()) panel.style.display = 'none';
     }
 
     // ---------- watch navigation for checklist ----------

@@ -2,10 +2,11 @@
 
 This document provides a technical and methodological specification of how **quan-persona** generates **Evidence-Based Optimisation Opportunities** across the entire analytics platform. 
 
-Rather than treating opportunity recommendations as an isolated feature of a single screen, the platform implements a **tri-level analytical hierarchy** that surfaces actionable recommendations at three distinct operational altitudes:
-1. **Journey Map (`#journey-view`)**: Micro, stage-by-stage technical and workflow friction.
-2. **Analytics & DB (`#analytics-view`)**: Macro, cross-functional business, capability, and marketing tool opportunities.
-3. **Persona Dashboard (`#dashboard-view`)**: Segment-level coaching, behavioural archetype enablement, and adoption scaffolding.
+Rather than treating opportunity recommendations as an isolated feature of a single screen, the platform implements a **four-tier analytical hierarchy** that surfaces actionable recommendations at four distinct operational altitudes:
+1. **Journey Map (`#view-journeys`)**: Micro, per-cluster stage-by-stage technical and workflow friction.
+2. **Service Blueprint (`#view-blueprint`)**: Overall cross-cluster business decision view distinguishing **universal bottlenecks** from **segment-specific gaps**, separating frontstage systems from backstage human support.
+3. **Analytics & DB (`#view-analytics`)**: Macro, cross-functional business, capability, and marketing tool opportunities.
+4. **Persona Dashboard (`#view-personas`)**: Segment-level coaching, behavioural archetype enablement, and adoption scaffolding.
 
 ---
 
@@ -27,12 +28,14 @@ flowchart TD
         E1["Tier 1: Journey Friction Gap Engine\n(ΔRs ≤ -0.25 & 12-Theme PAIN_THEMES)"]
         E2["Tier 2: Macro Capability & Quote Engine\n(Schema-Driven capabilityPillars)"]
         E3["Tier 3: Persona Enablement Engine\n(K-Means Archetype Cross-Tabulation)"]
+        E4["Tier 4: Service Blueprint Prioritisation\n(Cross-Cluster Reach × Spread & Front/Backstage)"]
     end
 
     subgraph Outputs ["UI Presentation Tiers"]
         O1["Journey Map Cards\nAction Triad + Stage KPIs"]
         O2["Analytics & DB View\nDynamic Category Tabs & Contextual Opportunities"]
         O3["Persona Dashboard Cards\nRole-Based Coaching & Adoption Pathways"]
+        O4["Service Blueprint View\nOverlaid Curves + P1/P2/P3 Decision Matrix"]
     end
 
     R --> E1
@@ -45,6 +48,12 @@ flowchart TD
 
     B --> E3
     E3 --> O3
+
+    R --> E4
+    P --> E4
+    T --> E4
+    B --> E4
+    E4 --> O4
 ```
 
 ---
@@ -55,7 +64,8 @@ The table below delineates how opportunity generation differs across each portal
 
 | View / Module | Level of Analysis | Key Analytical Trigger / Methodology | Typical Recommendation Output | Primary Stakeholder |
 | :--- | :--- | :--- | :--- | :--- |
-| **Journey Map** | **Micro / Stage-level** | Rating Gap ($\Delta R_s \le -0.25$) & Step Pain Point Frequency (`PAIN_THEMES`) | Workflow fixes, UI streamlining, system latency reduction, step-level KPIs | UX Designers, Product Owners, Frontline Developers |
+| **Journey Map** | **Micro / Stage-level (Per Cluster)** | Rating Gap ($\Delta R_s \le -0.25$) & Step Pain Point Frequency (`PAIN_THEMES`) | Workflow fixes, UI streamlining, system latency reduction, step-level KPIs | UX Designers, Product Owners, Frontline Developers |
+| **Service Blueprint** | **Overall / Cross-Cluster Decision** | Cross-cluster reach (`lowClusters / totalClusters`), cluster spread ($\Delta$), `measureIsPeople`, and AR rework signals | **P1 Universal Fix**, **P2 Targeted Fix**, or **P3 Maintain** priority matrix across Frontstage & Backstage lanes, with editable owner/action notes | Product Leaders, Service Designers, Operations Heads |
 | **Analytics & DB** | **Macro / Capability-level** | Verbatim qualitative coding & schema-driven 5-pillar keyword classification (`schema.capabilityPillars`) | Marketing enablement, CRM automation, product knowledge search engines, SSO | Marketing Heads, Enterprise Architects, IT Operations |
 | **Persona Dashboard** | **Segment / Persona-level** | Multi-dimensional K-Means clustering, Touchpoint Use (TU) & Abandonment/Rework Rate (AR) | Targeted coaching, role-based adoption interventions, tailored feature prioritisation | Sales Directors, Training Teams, Change Management |
 
@@ -190,9 +200,32 @@ quadrantChart
 
 ---
 
-## 6. Strategic Value & Implementation Governance
+## 6. Tier 4: Service Blueprint Cross-Cluster Prioritisation Engine (`#view-blueprint`)
 
-1. **Full-Spectrum Alignment**: Connects granular software bug fixes (Tier 1) to strategic IT capabilities (Tier 2) and workforce training programs (Tier 3).
-2. **Auditable & Defensible**: Eliminates speculative roadmap prioritisation by tying every suggestion directly to verified respondent counts ($n/N$), mean rating differentials ($\Delta R_s$), or behavioural metrics.
+While **Journey Map** inspects each behavioural cluster individually, **Service Blueprint** synthesises all respondents into a single business-decision view (`renderBlueprintView()` and `renderServiceBlueprint()` in `portal-app.js`).
+
+### 6.1 Cross-Cluster Stage Classification (`computeCrossClusterJourneySummary()`)
+For every journey stage $s$, the engine evaluates the overall mean rating $\bar{R}_s$, the number of clusters scoring below $3.0$ (`lowClusters`), and the spread between the highest- and lowest-scoring clusters ($\Delta_s = \max_c R_{c,s} - \min_c R_{c,s}$):
+
+| Priority Tier | Classification Rule | Business Interpretation |
+| :--- | :--- | :--- |
+| **🔴 P1 · Universal Fix** (*Universal Bottleneck*) | $\bar{R}_s < 3.0$ **or** $\ge 60\%$ of clusters score $< 3.0$ | Systemic friction affecting most segments — prioritise platform-wide fixes first. |
+| **🟡 P2 · Targeted Fix** (*Segment Gap*) | $\Delta_s \ge 0.7$ **or** $\ge 1$ cluster scores $< 3.0$ **or** $\bar{R}_s < 3.5$ | Uneven experience across segments — design targeted enablement or role-specific UX improvements. |
+| **🟢 P3 · Maintain / Optimise** (*Strong Stage*) | Otherwise | Performing well across clusters — maintain quality and optimise incrementally. |
+
+### 6.2 Five-Lane Blueprint Alignment & Frontstage/Backstage Separation
+Below an **Overlaid Cross-Cluster Emotional Curve** (plotting every cluster's curve behind the overall average), each stage is decomposed into five lanes separated by the **Line of Interaction** and **Line of Visibility**:
+1. **User Actions**: Aggregated actions across all respondents at stage $s$.
+2. **Frontstage Touchpoints**: Locations, digital systems, apps, and physical channels (all stage tools not classified as people).
+3. **Backstage & Human Support**: Human-assist touchpoints (automatically separated via `measureIsPeople()`) combined with Abandonment & Rework (`AR`) manual-fallback signals (`measureTextHasPhrase()`), revealing where staff or colleagues absorb system friction.
+4. **Pain Points & Impact**: Top stage pain points paired with cross-cluster reach (`lowClusters / totalClusters` and spread $\Delta_s$).
+5. **Business Decision & Action**: Priority badge (**P1 / P2 / P3**), stage-level optimisation recommendation (`buildStageOpportunity()`), and an editable per-stage owner/action note persisted locally in `localStorage`.
+
+---
+
+## 7. Strategic Value & Implementation Governance
+
+1. **Full-Spectrum Alignment**: Connects granular software bug fixes (Tier 1) to strategic IT capabilities (Tier 2), workforce training programmes (Tier 3), and executive cross-cluster roadmapping (Tier 4).
+2. **Auditable & Defensible**: Eliminates speculative roadmap prioritisation by tying every suggestion directly to verified respondent counts ($n/N$), mean rating differentials ($\Delta R_s$), cross-cluster spread ($\Delta_s$), or behavioural metrics.
 3. **Engineering-Ready Specifications**: Formulates recommendations with designated target systems, concrete architectural patterns (SSO, client cache, API sync), and measurable success criteria.
-4. **Client-Side Data Privacy**: All three engines evaluate in real-time ($<20\text{ ms}$) within the client's browser using pure JavaScript, ensuring enterprise respondent data never leaves the client perimeter.
+4. **Client-Side Data Privacy**: All four engines evaluate in real-time ($<20\text{ ms}$) within the client's browser using pure JavaScript, ensuring enterprise respondent data never leaves the client perimeter.

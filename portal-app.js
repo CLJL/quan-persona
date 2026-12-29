@@ -7356,27 +7356,42 @@ window.activeSection = activeSection;
                 else if (avgRating >= 1.5) emoji = "🙁"; // 2 = 🙁
                 else emoji = "😩"; // 1 = 😩
                 
+                const extractActionText = (act) => {
+                    if (typeof act === 'string') return act.trim();
+                    if (act && typeof act === 'object') {
+                        const txt = isZh
+                            ? (act.titleZh || act.nameZh || act.labelZh || act.title || act.name || act.label || '')
+                            : (act.title || act.name || act.label || act.titleZh || act.nameZh || act.labelZh || '');
+                        return String(txt).trim();
+                    }
+                    return String(act || '').trim();
+                };
                 const stageObj = (schema && schema.stages) ? schema.stages[idx - 1] : null;
                 let stageActions = null;
                 if (stageObj) {
+                    const rawList = isZh
+                        ? (stageObj.actionsZh || stageObj.actions || stageObj.actionDetails)
+                        : (stageObj.actions || stageObj.actionDetails);
+                    const normalized = Array.isArray(rawList) ? rawList.map(extractActionText).filter(Boolean) : [];
                     if (isZh) {
-                        stageActions = stageObj.actionsZh || stageObj.actions;
+                        if (normalized.length) stageActions = normalized;
                     } else {
-                        if (stageObj.actions && Array.isArray(stageObj.actions) && !stageObj.actions.some(a => /[\u4e00-\u9fff]/.test(a))) {
-                            stageActions = stageObj.actions;
+                        if (normalized.length && !normalized.some(a => /[\u4e00-\u9fff]/.test(a))) {
+                            stageActions = normalized;
                         } else if (typeof DEFAULT_JOURNEY_SCHEMAS !== 'undefined' && DEFAULT_JOURNEY_SCHEMAS[schema ? schema.id : 'agent']?.stages?.[idx - 1]?.actions) {
-                            stageActions = DEFAULT_JOURNEY_SCHEMAS[schema ? schema.id : 'agent'].stages[idx - 1].actions;
+                            stageActions = DEFAULT_JOURNEY_SCHEMAS[schema ? schema.id : 'agent'].stages[idx - 1].actions.map(extractActionText).filter(Boolean);
                         }
                     }
                 }
                 const actionsMap = (currentLang === 'zh' && typeof TASK_ACTIONS_MAP_ZH !== 'undefined') ? TASK_ACTIONS_MAP_ZH : (typeof TASK_ACTIONS_MAP_EN !== 'undefined' ? TASK_ACTIONS_MAP_EN : TASK_ACTIONS_MAP);
                 
-                let finalActions = stageActions || (actionsMap && actionsMap[idx - 1]) || (TASK_ACTIONS_MAP[idx - 1] || []);
+                let finalActions = (stageActions || (actionsMap && actionsMap[idx - 1]) || (TASK_ACTIONS_MAP[idx - 1] || [])).map(extractActionText).filter(Boolean);
                 if (!isZh && Array.isArray(finalActions)) {
-                    finalActions = finalActions.map(act => {
+                    finalActions = finalActions.map((act, aIdx) => {
                         if (/[\u4e00-\u9fff]/.test(act)) {
                             const defAction = typeof DEFAULT_JOURNEY_SCHEMAS !== 'undefined' && DEFAULT_JOURNEY_SCHEMAS[schema ? schema.id : 'agent']?.stages?.[idx - 1]?.actions;
-                            if (defAction && defAction[0]) return defAction[0];
+                            if (defAction && defAction[aIdx]) return extractActionText(defAction[aIdx]);
+                            if (defAction && defAction[0]) return extractActionText(defAction[0]);
                             return "Standard sales activity";
                         }
                         return act;
@@ -10571,6 +10586,56 @@ window.activeSection = activeSection;
         }
         window.triggerBackgroundWarmup = triggerBackgroundWarmup;
 
+        function highlightTourButton() {
+            const btn = document.getElementById('tour-btn');
+            if (!btn) return;
+            const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh') || document.documentElement.getAttribute('data-lang') === 'zh';
+
+            btn.classList.remove('tour-hint-pulse');
+            void btn.offsetWidth;
+            btn.classList.add('tour-hint-pulse');
+
+            let tip = document.getElementById('tour-hint-callout');
+            if (tip) tip.remove();
+            tip = document.createElement('div');
+            tip.id = 'tour-hint-callout';
+            tip.setAttribute('role', 'status');
+            tip.innerHTML = `<span class="tour-hint-arrow"></span><span>${isZh ? '需要導覽教學嗎？隨時點這裡' : 'Need a quick tour? Click here anytime'}</span>`;
+            document.body.appendChild(tip);
+
+            const positionTip = () => {
+                const r = btn.getBoundingClientRect();
+                const tipW = tip.offsetWidth || 220;
+                const left = Math.max(12, Math.min(window.innerWidth - tipW - 12, r.left + r.width / 2 - tipW / 2));
+                tip.style.top = (r.bottom + 12) + 'px';
+                tip.style.left = left + 'px';
+                const arrow = tip.querySelector('.tour-hint-arrow');
+                if (arrow) arrow.style.left = Math.max(14, Math.min(tipW - 14, (r.left + r.width / 2) - left)) + 'px';
+            };
+            requestAnimationFrame(() => {
+                positionTip();
+                tip.classList.add('show');
+            });
+
+            const cleanup = () => {
+                btn.classList.remove('tour-hint-pulse');
+                if (tip && tip.parentNode) {
+                    tip.classList.remove('show');
+                    setTimeout(() => { if (tip && tip.parentNode) tip.remove(); }, 280);
+                }
+                clearTimeout(window.__tourHintTimer);
+            };
+            tip.addEventListener('click', () => {
+                cleanup();
+                if (typeof openStartHere === 'function') openStartHere();
+            });
+            btn.addEventListener('click', cleanup, { once: true });
+
+            clearTimeout(window.__tourHintTimer);
+            window.__tourHintTimer = setTimeout(cleanup, 5500);
+        }
+        window.highlightTourButton = highlightTourButton;
+
         function closeCommercialModal(immediate = false) {
             if (window.__videoAutoAdvanceTimer) {
                 clearTimeout(window.__videoAutoAdvanceTimer);
@@ -10601,11 +10666,7 @@ window.activeSection = activeSection;
                 if (typeof switchMainSection === 'function') {
                     switchMainSection('personas');
                 }
-                if (typeof window.openStartHereAuto === 'function') {
-                    window.openStartHereAuto();
-                } else if (typeof window.openStartHere === 'function') {
-                    window.openStartHere();
-                }
+                setTimeout(highlightTourButton, 220);
                 return;
             }
 
@@ -10657,13 +10718,7 @@ window.activeSection = activeSection;
                 if (typeof switchMainSection === 'function') {
                     switchMainSection('personas');
                 }
-                setTimeout(function () {
-                    if (typeof window.openStartHereAuto === 'function') {
-                        window.openStartHereAuto();
-                    } else if (typeof window.openStartHere === 'function') {
-                        window.openStartHere();
-                    }
-                }, 100);
+                setTimeout(highlightTourButton, 220);
             });
         }
         window.openCommercialModal = openCommercialModal;
