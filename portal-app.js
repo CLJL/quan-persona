@@ -253,6 +253,7 @@ window.activeSection = activeSection;
                 navAnalytics: "Analytics & DB",
                 navAbout: "About Us",
                 navFaq: "FAQ",
+                navFeedback: "Feedback",
                 journeySwipeHint: "Swipe horizontally to explore all 6 sales journey stages & emotional curve",
                 emotionalCurveTitle: "Emotional Journey Curve",
                 highSat: "High Satisfaction",
@@ -440,6 +441,7 @@ window.activeSection = activeSection;
                 navAnalytics: "數據分析與資料庫",
                 navAbout: "關於我們",
                 navFaq: "常見問題",
+                navFeedback: "意見回饋",
                 journeySwipeHint: "可左右滑動以探索全部 6 大歷程階段與情緒曲線",
                 emotionalCurveTitle: "歷程情緒曲線",
                 highSat: "高度滿意",
@@ -8518,6 +8520,7 @@ window.activeSection = activeSection;
             });
 
             renderAll();
+            if (typeof window.notifyRatingMilestone === 'function') window.notifyRatingMilestone(section);
         }
 
         // Switch archetype (Runs in both views)

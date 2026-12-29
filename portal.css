@@ -3422,3 +3422,157 @@ body:has(#view-faq.active) .capsule-tabs-container { display: none !important; }
     min-height: 48px;
 }
 .bp-note-input:focus { outline: none; border-color: var(--accent-yellow, #f5c518); }
+
+
+/* ===== In-App Rating & Feedback Card (portal-feedback.js) ===== */
+#qp-rating-card {
+    position: fixed;
+    right: 20px;
+    bottom: 72px;
+    width: 340px;
+    max-width: calc(100vw - 24px);
+    z-index: 9800;
+    background: rgba(20, 24, 33, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(245, 197, 24, 0.38);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    color: var(--text-primary);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(12px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+    box-sizing: border-box;
+}
+#qp-rating-card.open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+.qpr-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.qpr-title {
+    font-size: var(--fs-small);
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.4;
+}
+.qpr-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+}
+.qpr-close:hover { color: var(--text-primary); }
+.qpr-stars-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.qpr-stars { display: inline-flex; gap: 4px; }
+.qpr-star {
+    background: transparent;
+    border: none;
+    font-size: 26px;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.22);
+    cursor: pointer;
+    padding: 2px;
+    transition: transform 0.12s ease, color 0.12s ease;
+}
+.qpr-star:hover { transform: scale(1.15); color: #fde047; }
+.qpr-star.on { color: #f5c518; }
+.qpr-rating-label {
+    font-size: var(--fs-caption);
+    font-weight: 600;
+    color: #fde047;
+}
+.qpr-step2 { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); }
+.qpr-subprompt { font-size: var(--fs-caption); color: var(--text-secondary); margin-bottom: 8px; }
+.qpr-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.qpr-tag {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.14);
+    color: var(--text-secondary);
+    border-radius: 14px;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s ease;
+}
+.qpr-tag.active {
+    background: rgba(245, 197, 24, 0.16);
+    border-color: rgba(245, 197, 24, 0.5);
+    color: #fde047;
+    font-weight: 600;
+}
+.qpr-textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.04);
+    color: var(--text-primary);
+    padding: 7px 9px;
+    font-size: var(--fs-small);
+    font-family: inherit;
+    resize: vertical;
+    min-height: 54px;
+}
+.qpr-textarea:focus { outline: none; border-color: #f5c518; }
+.qpr-privacy {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    line-height: 1.4;
+}
+.qpr-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+}
+.qpr-btn-ghost {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.16);
+    color: var(--text-secondary);
+    border-radius: 7px;
+    padding: 5px 12px;
+    font-size: var(--fs-caption);
+    cursor: pointer;
+    font-family: inherit;
+}
+.qpr-btn-primary {
+    background: #f5c518;
+    border: none;
+    color: #0f172a;
+    font-weight: 700;
+    border-radius: 7px;
+    padding: 5px 14px;
+    font-size: var(--fs-caption);
+    cursor: pointer;
+    font-family: inherit;
+}
+.qpr-btn-primary:disabled { opacity: 0.6; cursor: wait; }
+.qpr-thanks {
+    text-align: center;
+    padding: 12px 6px;
+    font-size: var(--fs-small);
+    font-weight: 700;
+    color: #34d399;
+}
+@media (max-width: 640px) {
+    #qp-rating-card { right: 12px; left: 12px; width: auto; bottom: 76px; }
+}
