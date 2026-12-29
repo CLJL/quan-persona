@@ -164,7 +164,7 @@ window.loadScriptAsync = loadScriptAsync;
 var parsedData = [];
 var radarChartInstance = null;
 var pieChartInstance = null;
-var activePersona = 'c0';
+var activePersona = '';
 var activeStageIndex = 0;
 var activeSection = 'personas';
 var donutChartInstance = null;
@@ -906,7 +906,7 @@ window.activeSection = activeSection;
         var parsedData = [];
         var radarChartInstance = null;
         var pieChartInstance = null;
-        var activePersona = 'c0'; // placeholder until assignDynamicArchetypes() runs and renderArchetypeTabs() sets the real first key
+        var activePersona = ''; // empty until assignDynamicArchetypes() runs and sets Cluster 1 (profiles[0].key)
         var activeStageIndex = 0;
         var activeSection = 'personas'; // 'personas', 'journeys', 'analytics'
         var donutChartInstance = null;
@@ -8585,10 +8585,11 @@ window.activeSection = activeSection;
             }
             container.innerHTML = tabsHtml + `<button class="capsule-tab all-tab${allActive ? ' active' : ''}" data-key="all" style="display: none;" onclick="switchArchetype('all')"><span class="dot"></span>All</button>` + badgeHtml;
 
-            // If the currently active key no longer exists in the new profile set (e.g. after
-            // re-clustering a new upload), fall back to the first discovered cluster.
-            if (activePersona !== 'all' && !profiles.some(p => p.key === activePersona) && profiles.length > 0) {
-                activePersona = profiles[0].key;
+            // If the currently active key is unset or no longer exists in the new profile set,
+            // default to Cluster 1 (first non-outlier profile).
+            const realProfiles = profiles.filter(p => p.key !== 'outlier');
+            if (activePersona !== 'all' && (!activePersona || !realProfiles.some(p => p.key === activePersona)) && realProfiles.length > 0) {
+                activePersona = realProfiles[0].key;
             }
             if (typeof syncClusteringAdvisory === 'function') syncClusteringAdvisory();
         }
@@ -10732,8 +10733,8 @@ window.activeSection = activeSection;
 
             parsedData = activeSource;
             assignDynamicArchetypes(parsedData);
-            const profiles = window.__dynamicClusterProfiles || [];
-            if (profiles.length > 0 && (!activePersona || activePersona === 'all' || !profiles.some(p => p.key === activePersona))) {
+            const profiles = (window.__dynamicClusterProfiles || []).filter(p => p.key !== 'outlier');
+            if (profiles.length > 0) {
                 activePersona = profiles[0].key;
             }
             renderArchetypeTabs();
