@@ -3156,7 +3156,9 @@ select {
 #view-about .about-table td,
 #view-about .about-privacy p { font-size: 1.0625rem; }
 
-/* About Us and FAQ pages: no cluster tabs (they must stay hidden on phones too, where the tabs bar is forced visible) */
+/* Overall views (Service Blueprint, Analytics & DB, About Us, FAQ): never show per-cluster tabs at any screen width */
+body:has(#view-blueprint.active) .capsule-tabs-container,
+body:has(#view-analytics.active) .capsule-tabs-container,
 body:has(#view-about.active) .capsule-tabs-container,
 body:has(#view-faq.active) .capsule-tabs-container { display: none !important; }
 
