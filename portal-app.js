@@ -5634,6 +5634,7 @@ window.activeSection = activeSection;
                             : '✓ Questionnaire Template downloaded successfully!'
                     );
                 }
+                if (typeof window.notifyRatingMilestone === 'function') window.notifyRatingMilestone('export_download');
             } catch (err) {
                 console.error('[Download Error]', err);
                 alert((currentLang === 'zh' ? '下載問卷範本時發生錯誤：' : 'Error downloading questionnaire template: ') + (err.message || err));
@@ -5837,6 +5838,7 @@ window.activeSection = activeSection;
                     ? `已成功套用問卷架構「${schema.nameZh || schema.name}」！指標量測、歷程地圖與分群分析已即時更新。`
                     : `Applied schema "${schema.name || schema.nameZh}"! Measurements, journey maps, and cluster analysis have been dynamically updated.`
             );
+            if (typeof window.notifyRatingMilestone === 'function') window.notifyRatingMilestone('schema_apply');
         }
 
         function dismissPlatformNotification() {
@@ -6212,6 +6214,7 @@ window.activeSection = activeSection;
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
+                    if (typeof window.notifyRatingMilestone === 'function') window.notifyRatingMilestone('export_download');
                 }).catch(err => {
                     element.style.maxHeight = originalMaxHeight;
                     element.style.overflow = originalOverflow;
@@ -10553,22 +10556,29 @@ window.activeSection = activeSection;
                 if (playPromise !== undefined) {
                     playPromise.then(function () {
                         hidePlayBtn();
-                    }).catch(function (error) {
-                        player.pause();
-                        showPlayBtn();
-                        const sp = document.getElementById('commercial-loading');
-                        if (sp) sp.style.display = 'none';
-
-                        const evts = ['click', 'pointerdown', 'keydown', 'touchstart'];
-                        removeCommercialStartListeners();
-                        const startOnUserClick = function (ev) {
-                            if (ev && ev.target && ev.target.closest && ev.target.closest('#btn-close-commercial-modal')) return;
-                            if (ev && ev.type === 'keydown' && ev.key === 'Escape') return;
-                            removeCommercialStartListeners();
-                            playCommercialWithSound(ev);
-                        };
-                        window.__commercialStart = { fn: startOnUserClick, evts: evts };
-                        evts.forEach(function (n) { window.addEventListener(n, startOnUserClick, true); });
+                        const ub = document.getElementById('commercial-unmute-btn');
+                        if (ub) ub.style.display = 'none';
+                    }).catch(function () {
+                        // Browser blocked unmuted autoplay (no prior click): auto-play muted + show unmute pill
+                        player.muted = true;
+                        const mutedPromise = player.play();
+                        if (mutedPromise && mutedPromise.then) {
+                            mutedPromise.then(function () {
+                                hidePlayBtn();
+                                const sp = document.getElementById('commercial-loading');
+                                if (sp) sp.style.display = 'none';
+                                const ub = document.getElementById('commercial-unmute-btn');
+                                if (ub && player.muted) {
+                                    ub.textContent = isZh ? '🔇 點擊開啟聲音' : '🔇 Tap to unmute';
+                                    ub.style.display = 'inline-flex';
+                                }
+                            }).catch(function () {
+                                player.pause();
+                                showPlayBtn();
+                                const sp = document.getElementById('commercial-loading');
+                                if (sp) sp.style.display = 'none';
+                            });
+                        }
                     });
                 }
             }

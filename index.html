@@ -773,9 +773,10 @@
     <div class="modal-overlay" id="commercial-video-modal" style="z-index: 10005; display: none;" role="dialog" aria-modal="true" aria-label="quan-persona Video">
         <div class="commercial-modal-content" onclick="event.stopPropagation()">
             <div class="commercial-video-wrapper">
-                <video id="commercial-video-player" controls playsinline preload="metadata">
+                <video id="commercial-video-player" controls playsinline autoplay preload="auto">
                     Your browser does not support the video tag.
                 </video>
+                <button type="button" id="commercial-unmute-btn" onclick="unmuteCommercialVideo(event)" style="display:none; position:absolute; top:14px; left:14px; z-index:5; background:rgba(15,23,42,0.86); color:#fde047; border:1px solid rgba(245,197,24,0.65); border-radius:20px; padding:6px 14px; font-size:0.9rem; font-weight:700; cursor:pointer; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); box-shadow:0 4px 16px rgba(0,0,0,0.45);">🔇 Tap to unmute</button>
                 <button type="button" class="commercial-play-gate-btn" id="commercial-play-btn" onclick="playCommercialWithSound(event)" aria-label="Play video with sound">
                     <svg width="42" height="42" viewBox="0 0 24 24" fill="#ffffff" style="margin-left: 4px;">
                         <polygon points="6 3 20 12 6 21 6 3"></polygon>
@@ -834,6 +835,18 @@
             ['playing', 'loadeddata', 'canplay', 'pause', 'error', 'ended'].forEach(function (n) { p.addEventListener(n, hide); });
         }
 
+        window.unmuteCommercialVideo = function (ev) {
+            if (ev) ev.stopPropagation();
+            var p = document.getElementById('commercial-video-player');
+            var ub = document.getElementById('commercial-unmute-btn');
+            if (p) {
+                p.muted = false;
+                p.volume = 1.0;
+                if (p.paused) { try { p.play(); } catch (e) {} }
+            }
+            if (ub) ub.style.display = 'none';
+        };
+
         window.__qpEarlyOpen = function (lang) {
             var m = document.getElementById('commercial-video-modal'), p = window.__qpSetVideo(lang);
             if (!m || !p) return false;
@@ -842,22 +855,39 @@
             var isZh = (lang === 'zh');
             var lblNever = document.getElementById('lbl-dont-show-video');
             var lblSkip = document.getElementById('lbl-continue-tour');
+            var ub = document.getElementById('commercial-unmute-btn');
             if (lblNever) lblNever.textContent = isZh ? '不再顯示' : 'Never show again';
             if (lblSkip) lblSkip.textContent = isZh ? '略過' : 'Skip';
+            if (ub) { ub.textContent = isZh ? '🔇 點擊開啟聲音' : '🔇 Tap to unmute'; ub.style.display = 'none'; }
             var footer = document.getElementById('commercial-footer-actions');
             if (footer) footer.style.display = 'flex';
             m.style.display = 'flex'; void m.offsetWidth; m.classList.add('active');
             document.body.style.overflow = 'hidden';
+            p.addEventListener('volumechange', function () {
+                var u = document.getElementById('commercial-unmute-btn');
+                if (u && !p.muted) u.style.display = 'none';
+            });
             spin(p); p.muted = false; p.volume = 1.0;
             var r = p.play();
             if (r && r.catch) {
                 r.catch(function () {
-                    // Fallback to muted autoplay if browser blocks unmuted autoplay, or show play button
-                    try { p.pause(); } catch (e) {}
-                    var sp = document.getElementById('commercial-loading');
-                    if (sp) sp.style.display = 'none';
-                    var btn = document.getElementById('commercial-play-btn');
-                    if (btn) btn.classList.add('show');
+                    // Browser blocked unmuted autoplay (no prior click): auto-play muted + show unmute pill
+                    p.muted = true;
+                    var r2 = p.play();
+                    if (r2 && r2.then) {
+                        r2.then(function () {
+                            var sp = document.getElementById('commercial-loading');
+                            if (sp) sp.style.display = 'none';
+                            var u = document.getElementById('commercial-unmute-btn');
+                            if (u && p.muted) u.style.display = 'inline-flex';
+                        }).catch(function () {
+                            try { p.pause(); } catch (e) {}
+                            var sp = document.getElementById('commercial-loading');
+                            if (sp) sp.style.display = 'none';
+                            var btn = document.getElementById('commercial-play-btn');
+                            if (btn) btn.classList.add('show');
+                        });
+                    }
                 });
             }
             return true;

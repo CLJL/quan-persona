@@ -281,7 +281,10 @@
         if (ri < 0) { advancing = false; endRoute(true); openStartHere(); return; }
         const s = route[ri];
         s.__seen = false;
-        if (s.last && route.__name) mark(route.__name);   // reaching the final step = the route is finished
+        if (s.last && route.__name) {
+            mark(route.__name);   // reaching the final step = the route is finished
+            if (typeof window.notifyRatingMilestone === 'function') window.notifyRatingMilestone('tour_complete');
+        }
 
         // Keep transparent dark overlay active continuously: no uncovered frames or flickering
         if (backdrop) backdrop.style.display = 'block';

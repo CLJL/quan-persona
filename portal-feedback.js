@@ -223,9 +223,9 @@
         }, delayMs || 3500);
     }
 
-    // Track section visits so auto-prompt fires gently after real exploration
+    // Track section visits & high-value milestones so auto-prompt fires gently after real value
     window.notifyRatingMilestone = function (reason) {
-        if (reason === 'csv_upload' || reason === 'schema_apply') {
+        if (reason === 'csv_upload' || reason === 'schema_apply' || reason === 'export_download' || reason === 'tour_complete') {
             scheduleAutoPrompt(reason, 4500);
             return;
         }

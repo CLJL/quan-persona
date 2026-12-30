@@ -1511,6 +1511,7 @@
                     } else {
                         alert(successMsg);
                     }
+                    if (typeof window.notifyRatingMilestone === 'function') window.notifyRatingMilestone('csv_upload');
                 }
             } else {
                 const isZh = (typeof currentLang !== 'undefined' && currentLang === 'zh');
